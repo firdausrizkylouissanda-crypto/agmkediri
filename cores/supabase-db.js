@@ -340,7 +340,7 @@ async function resolveShortMapsUrl(url) {
 }
 
 // ================= LAZY-LOAD MODUL APLIKASI BERAT (ON-DEMAND) =================
-const APP_ASSET_VERSION = '3.29';
+const APP_ASSET_VERSION = '3.31';
 const _appModulePromises = {};
 const _appModuleLoaded = {};
 
