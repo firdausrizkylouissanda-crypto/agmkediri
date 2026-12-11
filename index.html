@@ -27,8 +27,8 @@
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     </noscript>
-    <link rel="stylesheet" href="css/tailwind.css">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/tailwind.css?v=3.26">
+    <link rel="stylesheet" href="css/style.css?v=3.26">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen pb-24 text-sm">
 
@@ -169,9 +169,9 @@
 
             <!-- 4 KARTU INTI DASHBOARD (DEFAULT TUTUP) -->
             <div id="dashStatsSection" class="space-y-1.5">
-                <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                <div onclick="toggleStatCardsPanel('dashboardCards')" class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 cursor-pointer select-none">
                     <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Statistik Billing <span class="text-[11px] font-semibold text-slate-400">(4 Kartu)</span></span>
-                    <button id="btnToggle-dashboardCards" type="button" onclick="toggleStatCardsPanel('dashboardCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                    <button id="btnToggle-dashboardCards" type="button" onclick="event.stopPropagation(); toggleStatCardsPanel('dashboardCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
                         <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
                     </button>
                 </div>
@@ -264,9 +264,9 @@
 
             <!-- 10 KARTU RINGKASAN PELANGGAN (TOGGLE HP & DESKTOP, DEFAULT TUTUP) -->
             <div id="custStatsSection" class="space-y-1.5">
-                <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                <div onclick="toggleStatCardsPanel('customerSummaryCards')" class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 cursor-pointer select-none">
                     <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan Status <span class="text-[11px] font-semibold text-slate-400">(10 Kartu)</span></span>
-                    <button id="btnToggle-customerSummaryCards" type="button" onclick="toggleStatCardsPanel('customerSummaryCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                    <button id="btnToggle-customerSummaryCards" type="button" onclick="event.stopPropagation(); toggleStatCardsPanel('customerSummaryCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
                         <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
                     </button>
                 </div>
@@ -354,9 +354,9 @@
             </div>
 
             <div id="mktStatsSection" class="space-y-1.5">
-                <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                <div onclick="toggleStatCardsPanel('marketingSummaryCards')" class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 cursor-pointer select-none">
                     <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan PSB &amp; Fee <span class="text-[11px] font-semibold text-slate-400">(8 Kartu)</span></span>
-                    <button id="btnToggle-marketingSummaryCards" type="button" onclick="toggleStatCardsPanel('marketingSummaryCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                    <button id="btnToggle-marketingSummaryCards" type="button" onclick="event.stopPropagation(); toggleStatCardsPanel('marketingSummaryCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
                         <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
                     </button>
                 </div>
@@ -449,9 +449,9 @@
                 </div>
 
                 <div class="space-y-1.5">
-                    <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                    <div onclick="toggleStatCardsPanel('trxKasCards')" class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 cursor-pointer select-none">
                         <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan Arus Kas <span class="text-[11px] font-semibold text-slate-400">(3 Kartu)</span></span>
-                        <button id="btnToggle-trxKasCards" type="button" onclick="toggleStatCardsPanel('trxKasCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                        <button id="btnToggle-trxKasCards" type="button" onclick="event.stopPropagation(); toggleStatCardsPanel('trxKasCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
                             <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
                         </button>
                     </div>
@@ -529,9 +529,9 @@
                 </div>
 
                 <div class="space-y-1.5">
-                    <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                    <div onclick="toggleStatCardsPanel('gajiSummaryCards')" class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 cursor-pointer select-none">
                         <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan Komisi &amp; Fee <span class="text-[11px] font-semibold text-slate-400">(3 Kartu)</span></span>
-                        <button id="btnToggle-gajiSummaryCards" type="button" onclick="toggleStatCardsPanel('gajiSummaryCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                        <button id="btnToggle-gajiSummaryCards" type="button" onclick="event.stopPropagation(); toggleStatCardsPanel('gajiSummaryCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
                             <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
                         </button>
                     </div>
@@ -638,9 +638,9 @@
                 </div>
 
                 <div class="space-y-1.5">
-                    <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                    <div onclick="toggleStatCardsPanel('trxSetorCards')" class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 cursor-pointer select-none">
                         <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan Setoran <span class="text-[11px] font-semibold text-slate-400">(2 Kartu)</span></span>
-                        <button id="btnToggle-trxSetorCards" type="button" onclick="toggleStatCardsPanel('trxSetorCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                        <button id="btnToggle-trxSetorCards" type="button" onclick="event.stopPropagation(); toggleStatCardsPanel('trxSetorCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
                             <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
                         </button>
                     </div>
@@ -728,9 +728,9 @@
                 </div>
 
                 <div class="space-y-1.5">
-                    <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                    <div onclick="toggleStatCardsPanel('trxRbCards')" class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 cursor-pointer select-none">
                         <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan Pembayaran <span class="text-[11px] font-semibold text-slate-400">(3 Kartu)</span></span>
-                        <button id="btnToggle-trxRbCards" type="button" onclick="toggleStatCardsPanel('trxRbCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                        <button id="btnToggle-trxRbCards" type="button" onclick="event.stopPropagation(); toggleStatCardsPanel('trxRbCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
                             <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
                         </button>
                     </div>
@@ -875,12 +875,12 @@
                     <div id="mapStatsSummary" class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold"></div>
                 </div>
                 <div class="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
+                    <div onclick="toggleMapQuickFilter()" class="flex items-center justify-between gap-2 cursor-pointer select-none">
                         <div class="flex items-center gap-1.5 min-w-0">
                             <span class="text-[10px] font-bold uppercase tracking-wide text-slate-400 truncate"><i class="fa-solid fa-filter text-amber-500 mr-1"></i>Filter Cepat Status Peta</span>
                             <span id="mapQuickActiveBadge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 shrink-0">Semua</span>
                         </div>
-                        <button id="btnToggleMapQuick" type="button" onclick="toggleMapQuickFilter()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                        <button id="btnToggleMapQuick" type="button" onclick="event.stopPropagation(); toggleMapQuickFilter()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
                             <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
                         </button>
                     </div>
@@ -943,7 +943,7 @@
         </div>
         <div class="sidebar-footer hidden">
             <span>Billing &amp; PSB</span>
-            <span class="font-bold text-amber-500">v3.25</span>
+            <span class="font-bold text-amber-500">v3.26</span>
         </div>
     </nav>
 
@@ -1240,20 +1240,21 @@
     <!-- SUPABASE SDK (Chart.js, Leaflet, SheetJS & html2canvas dimuat on-demand) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- CORES -->
-    <script src="cores/config.js"></script>
-    <script src="cores/supabase-db.js"></script>
-    <script src="cores/auth.js"></script>
+    <script src="cores/config.js?v=3.26"></script>
+    <script src="cores/supabase-db.js?v=3.26"></script>
+    <script src="cores/auth.js?v=3.26"></script>
 
     <!-- MODULES INTI (maps.js, analytics.js, master.js & export.js dimuat lazy on-demand) -->
-    <script src="modules/billing-engine.js"></script>
-    <script src="modules/dashboard.js"></script>
-    <script src="modules/customers.js"></script>
-    <script src="modules/marketing.js"></script>
-    <script src="modules/transaksi.js"></script>
+    <script src="modules/billing-engine.js?v=3.26"></script>
+    <script src="modules/dashboard.js?v=3.26"></script>
+    <script src="modules/customers.js?v=3.26"></script>
+    <script src="modules/marketing.js?v=3.26"></script>
+    <script src="modules/transaksi.js?v=3.26"></script>
     <script>
         if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js')
+                navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+                    .then(reg => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
                     .catch(err => console.warn('SW register failed:', err));
             });
         }

@@ -2189,12 +2189,12 @@ function renderAdminPayoutBar(containerId, afterElementId, adminFilterId = 'ALL'
     const totalPendingCount = pendingSetorAdmins.length + provKomisiGroups.length + feeAdmins.length + komisiAdmins.length + frozenAdmins.length;
     bar.classList.remove('hidden');
     bar.innerHTML = `
-        <div class="flex items-center justify-between gap-2">
+        <div onclick="toggleAdminConfirmBar('${collapseKey}', '${containerId}')" class="flex items-center justify-between gap-2 cursor-pointer select-none">
             <div class="flex items-center gap-1.5 min-w-0">
                 <span class="text-xs font-extrabold text-amber-500 truncate"><i class="fa-solid fa-bell-concierge mr-1.5"></i>Konfirmasi &amp; Pencairan${readOnlyTag}</span>
                 <span class="px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] font-extrabold text-rose-500 shrink-0">${totalPendingCount} Menunggu</span>
             </div>
-            <button id="${containerId}_toggleBtn" type="button" onclick="toggleAdminConfirmBar('${collapseKey}', '${containerId}')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+            <button id="${containerId}_toggleBtn" type="button" onclick="event.stopPropagation(); toggleAdminConfirmBar('${collapseKey}', '${containerId}')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
                 <i class="fa-solid ${isCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'}"></i><span>${isCollapsed ? 'Buka' : 'Tutup'}</span>
             </button>
         </div>

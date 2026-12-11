@@ -340,14 +340,16 @@ async function resolveShortMapsUrl(url) {
 }
 
 // ================= LAZY-LOAD MODUL APLIKASI BERAT (ON-DEMAND) =================
+const APP_ASSET_VERSION = '3.26';
 const _appModulePromises = {};
 const _appModuleLoaded = {};
 
 function ensureAppModuleLoaded(src) {
     if (_appModuleLoaded[src]) return Promise.resolve(true);
     if (_appModulePromises[src]) return _appModulePromises[src];
+    const versionedSrc = src.includes('?') ? `${src}&v=${APP_ASSET_VERSION}` : `${src}?v=${APP_ASSET_VERSION}`;
     _appModulePromises[src] = new Promise((resolve, reject) => {
-        const existing = document.querySelector(`script[src="${src}"]`);
+        const existing = document.querySelector(`script[src="${versionedSrc}"], script[src="${src}"]`);
         if (existing) {
             if (existing.dataset.loaded === '1') {
                 _appModuleLoaded[src] = true;
@@ -359,7 +361,7 @@ function ensureAppModuleLoaded(src) {
             return;
         }
         const s = document.createElement('script');
-        s.src = src;
+        s.src = versionedSrc;
         s.async = false;
         s.onload = () => {
             s.dataset.loaded = '1';

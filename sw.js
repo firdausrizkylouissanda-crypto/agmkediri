@@ -1,24 +1,25 @@
-const CACHE_NAME = 'agm-pwa-v3.25';
+const CACHE_NAME = 'agm-pwa-v3.26';
+const ASSET_V = '3.26';
 const STATIC_ASSETS = [
     './',
     './index.html',
     './invoice.html',
     './manifest.json',
     './assets/logo.png',
-    './css/tailwind.css',
-    './css/style.css',
-    './cores/config.js',
-    './cores/supabase-db.js',
-    './cores/auth.js',
-    './modules/billing-engine.js',
-    './modules/dashboard.js',
-    './modules/customers.js',
-    './modules/maps.js',
-    './modules/marketing.js',
-    './modules/analytics.js',
-    './modules/transaksi.js',
-    './modules/master.js',
-    './modules/export.js'
+    `./css/tailwind.css?v=${ASSET_V}`,
+    `./css/style.css?v=${ASSET_V}`,
+    `./cores/config.js?v=${ASSET_V}`,
+    `./cores/supabase-db.js?v=${ASSET_V}`,
+    `./cores/auth.js?v=${ASSET_V}`,
+    `./modules/billing-engine.js?v=${ASSET_V}`,
+    `./modules/dashboard.js?v=${ASSET_V}`,
+    `./modules/customers.js?v=${ASSET_V}`,
+    `./modules/maps.js?v=${ASSET_V}`,
+    `./modules/marketing.js?v=${ASSET_V}`,
+    `./modules/analytics.js?v=${ASSET_V}`,
+    `./modules/transaksi.js?v=${ASSET_V}`,
+    `./modules/master.js?v=${ASSET_V}`,
+    `./modules/export.js?v=${ASSET_V}`
 ];
 
 const TRUSTED_CDN_HOSTS = [
@@ -103,12 +104,19 @@ self.addEventListener('fetch', (event) => {
 
     if (!isSameOrigin && !isTrustedCdn) return;
 
-    // Navigasi HTML: Network-First dengan batas tunggu cepat 2,5 detik (langsung fallback cache saat sinyal lambat)
-    if (req.mode === 'navigate' || url.endsWith('.html') || url.endsWith('/')) {
+    // HTML, JS & CSS lokal: Network-First agar versi HTML & JS/CSS selalu sinkron setelah deploy (fallback cache jika offline/lambat)
+    const cleanPath = url.split('?')[0].split('#')[0];
+    if (isSameOrigin && (
+        req.mode === 'navigate' ||
+        cleanPath.endsWith('/') ||
+        cleanPath.endsWith('.html') ||
+        cleanPath.endsWith('.js') ||
+        cleanPath.endsWith('.css')
+    )) {
         event.respondWith(networkFirstWithTimeout(req, 2500));
         return;
     }
 
-    // Stale-While-Revalidate untuk seluruh aset statis lokal (.js, .css, .png) & CDN agar langsung instan dari cache
+    // Stale-While-Revalidate khusus gambar lokal, manifest & library CDN agar tetap instan
     event.respondWith(staleWhileRevalidate(req));
 });
