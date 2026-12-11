@@ -2,6 +2,36 @@
 // MODUL AGEN PEMASARAN (PSB, FOLLOW UP, FEE, KOMISI & KOMISI PROVIDER) (modules/marketing.js)
 // ============================================================
 
+let activeMktSub = 'psb';
+
+function switchMktSub(sub) {
+    activeMktSub = sub === 'promo' ? 'promo' : 'psb';
+    const psbPanel = document.getElementById('mktPanel-psb');
+    const promoPanel = document.getElementById('mktPanel-promo');
+    const btnPsb = document.getElementById('mktSub-psb');
+    const btnPromo = document.getElementById('mktSub-promo');
+
+    if (psbPanel) psbPanel.classList.toggle('hidden', activeMktSub !== 'psb');
+    if (promoPanel) promoPanel.classList.toggle('hidden', activeMktSub !== 'promo');
+
+    if (btnPsb) {
+        btnPsb.className = activeMktSub === 'psb'
+            ? 'py-2 px-2 rounded-lg gold-gradient text-slate-950 font-extrabold'
+            : 'py-2 px-2 rounded-lg bg-slate-100 dark:bg-slate-900 text-slate-500';
+    }
+    if (btnPromo) {
+        btnPromo.className = activeMktSub === 'promo'
+            ? 'py-2 px-2 rounded-lg gold-gradient text-slate-950 font-extrabold'
+            : 'py-2 px-2 rounded-lg bg-slate-100 dark:bg-slate-900 text-slate-500';
+    }
+
+    if (activeMktSub === 'promo') {
+        if (typeof renderPromoStudio === 'function') renderPromoStudio();
+    } else {
+        renderMarketing();
+    }
+}
+
 function _getPkgKomisiPsbSafe(pkgId) {
     if (typeof getPackageKomisiPsb === 'function') return getPackageKomisiPsb(pkgId);
     return Number(getPackageObj(pkgId)?.komisi_psb_provider || 0);
@@ -226,6 +256,9 @@ function handleMktCardClick(statusKey) {
 
 function renderMarketing() {
     if (!state.user) return;
+    if (activeMktSub === 'promo' && typeof renderPromoStudio === 'function') {
+        renderPromoStudio();
+    }
 
     // Pengaman otomatis: isi dropdown Provider & Admin jika masih kosong
     const mktProvEl = document.getElementById('mktProvFilter');

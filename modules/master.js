@@ -74,6 +74,30 @@ function resetMasterFilters() {
     showToast('Filter Master direset.');
 }
 
+function toggleGeminiKeyVisibility() {
+    const inp = document.getElementById('setGeminiApiKey');
+    const ico = document.getElementById('geminiKeyEyeIcon');
+    const txt = document.getElementById('geminiKeyEyeText');
+    if (!inp) return;
+    const isHidden = inp.type === 'password';
+    inp.type = isHidden ? 'text' : 'password';
+    if (ico) ico.className = isHidden ? 'fa-solid fa-eye-slash mr-1' : 'fa-solid fa-eye mr-1';
+    if (txt) txt.textContent = isHidden ? 'Tutup' : 'Lihat';
+}
+
+function getDraftPromoAiConfig() {
+    const base = { ...DEFAULT_PROMO_AI_CONFIG, ...(state.promoAiConfig || {}) };
+    if (!isRealSuper()) return base;
+    return {
+        ...base,
+        geminiApiKey: document.getElementById('setGeminiApiKey')?.value.trim() ?? base.geminiApiKey,
+        textModel: document.getElementById('setGeminiTextModel')?.value.trim() || DEFAULT_PROMO_AI_CONFIG.textModel,
+        imageModel: document.getElementById('setGeminiImageModel')?.value.trim() || DEFAULT_PROMO_AI_CONFIG.imageModel,
+        defaultBrandTag: document.getElementById('setPromoBrandTag')?.value.trim() || DEFAULT_PROMO_AI_CONFIG.defaultBrandTag,
+        dailyLimitPerUser: Math.max(1, Number(document.getElementById('setPromoDailyLimit')?.value || DEFAULT_PROMO_AI_CONFIG.dailyLimitPerUser))
+    };
+}
+
 function getDraftWaInvoiceConfig() {
     if (!isRealSuper()) return { ...state.settings };
     return {
@@ -126,16 +150,30 @@ async function saveWaInvoiceConfigToSupabase() {
 
         const newCfg = getDraftWaInvoiceConfig();
         const oldSettingsSnap = { ...state.settings };
+        const hasPromoInputs = Boolean(document.getElementById('setGeminiApiKey'));
+        const newPromoCfg = hasPromoInputs ? getDraftPromoAiConfig() : null;
+        const oldPromoSnap = { ...DEFAULT_PROMO_AI_CONFIG, ...(state.promoAiConfig || {}) };
         try {
+            const upserts = [
+                { kunci: 'WA_INVOICE_CONFIG', nilai: newCfg, updated_at: new Date().toISOString() }
+            ];
+            const undoOps = [
+                { action: 'upsert', table: 'pengaturan_aplikasi', pk: 'kunci', row: { kunci: 'WA_INVOICE_CONFIG', nilai: oldSettingsSnap, updated_at: new Date().toISOString() } }
+            ];
+            if (newPromoCfg) {
+                upserts.push({ kunci: 'PROMO_AI_CONFIG', nilai: newPromoCfg, updated_at: new Date().toISOString() });
+                undoOps.push({ action: 'upsert', table: 'pengaturan_aplikasi', pk: 'kunci', row: { kunci: 'PROMO_AI_CONFIG', nilai: oldPromoSnap, updated_at: new Date().toISOString() } });
+            }
             const { error } = await supabaseClient
                 .from('pengaturan_aplikasi')
-                .upsert({ kunci: 'WA_INVOICE_CONFIG', nilai: newCfg, updated_at: new Date().toISOString() }, { onConflict: 'kunci' });
+                .upsert(upserts, { onConflict: 'kunci' });
             if (error) throw error;
             state.settings = newCfg;
-            await logAudit('SETTINGS', 'PENGATURAN_APLIKASI', 'Update Template WA, Auto-WA Fonnte & Custom Invoice', {
-                ops: [{ action: 'upsert', table: 'pengaturan_aplikasi', pk: 'kunci', row: { kunci: 'WA_INVOICE_CONFIG', nilai: oldSettingsSnap, updated_at: new Date().toISOString() } }]
+            if (newPromoCfg) state.promoAiConfig = newPromoCfg;
+            await logAudit('SETTINGS', 'PENGATURAN_APLIKASI', 'Update Template WA, Fonnte, Invoice & Gemini AI Studio Promosi', {
+                ops: undoOps
             });
-            showToast('Pengaturan Template WA, Fonnte & Struk Invoice berhasil disimpan!');
+            showToast('Pengaturan WA, Invoice & Gemini AI berhasil disimpan!');
         } catch (err) {
             console.error('saveWaInvoiceConfigToSupabase Error:', err);
             showToast('Gagal menyimpan pengaturan: ' + (err.message || err), true);
@@ -1394,6 +1432,7 @@ function renderMasterTable() {
             ? 'Pengaturan Template Chat WA, Fonnte & Custom Struk E-Invoice'
             : 'Template Chat WA & Struk E-Invoice (Read-Only)';
 
+        const promoCfg = { ...DEFAULT_PROMO_AI_CONFIG, ...(state.promoAiConfig || {}) };
         const fonnteSectionHtml = canEdit ? `
             <div class="border-t border-slate-200 dark:border-slate-800 pt-3 space-y-2.5">
                 <div class="font-bold text-emerald-500 uppercase text-[11px]">
@@ -1420,6 +1459,55 @@ function renderMasterTable() {
                             <option value="true" ${cfg.autoSendReceiptOnPay ? 'selected' : ''}>Aktif (Otomatis Kirim WA)</option>
                         </select>
                     </div>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-200 dark:border-slate-800 pt-3 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="font-bold text-purple-400 uppercase text-[11px]">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Gemini AI Studio Promosi (Foto, Video &amp; Caption) — Khusus Superadmin
+                    </div>
+                    <button type="button" onclick="testGeminiConnectionFromSettings()" class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-[11px] shadow">
+                        <i class="fa-solid fa-plug-circle-check mr-1"></i> Tes Gemini AI
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <div class="sm:col-span-2">
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="font-bold text-slate-400 text-[10px] uppercase">Gemini API Key (AI Studio)</label>
+                            <button type="button" onclick="toggleGeminiKeyVisibility()" class="text-[10px] font-bold text-amber-500 hover:underline cursor-pointer">
+                                <i id="geminiKeyEyeIcon" class="fa-solid fa-eye mr-1"></i><span id="geminiKeyEyeText">Lihat</span>
+                            </button>
+                        </div>
+                        <input id="setGeminiApiKey" type="password" value="${escapeHtml(promoCfg.geminiApiKey || '')}" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Model Teks &amp; Skrip</label>
+                        <select id="setGeminiTextModel" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold">
+                            <option value="gemini-2.5-flash" ${(promoCfg.textModel || 'gemini-2.5-flash') === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash (Cepat)</option>
+                            <option value="gemini-2.5-flash-lite" ${promoCfg.textModel === 'gemini-2.5-flash-lite' ? 'selected' : ''}>gemini-2.5-flash-lite (Hemat)</option>
+                            <option value="gemini-2.0-flash" ${promoCfg.textModel === 'gemini-2.0-flash' ? 'selected' : ''}>gemini-2.0-flash</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Model Generate Foto</label>
+                        <select id="setGeminiImageModel" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold">
+                            <option value="gemini-2.5-flash-image" ${(promoCfg.imageModel || 'gemini-2.5-flash-image') === 'gemini-2.5-flash-image' ? 'selected' : ''}>gemini-2.5-flash-image (Nano Banana)</option>
+                            <option value="gemini-2.0-flash-preview-image-generation" ${promoCfg.imageModel === 'gemini-2.0-flash-preview-image-generation' ? 'selected' : ''}>gemini-2.0-flash-image (Preview)</option>
+                            <option value="gemini-2.0-flash-exp-image-generation" ${promoCfg.imageModel === 'gemini-2.0-flash-exp-image-generation' ? 'selected' : ''}>gemini-2.0-flash-exp-image</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2 lg:col-span-3">
+                        <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Tagline Brand Default di Poster / Video</label>
+                        <input id="setPromoBrandTag" value="${escapeHtml(promoCfg.defaultBrandTag || DEFAULT_PROMO_AI_CONFIG.defaultBrandTag)}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-semibold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Batas AI / Admin / Hari</label>
+                        <input id="setPromoDailyLimit" type="number" min="1" max="200" value="${Number(promoCfg.dailyLimitPerUser || 15)}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold">
+                    </div>
+                </div>
+                <div class="text-[11px] text-slate-400">
+                    <i class="fa-solid fa-shield-halved text-purple-400 mr-1"></i>Semua admin/mitra dapat memakai Studio Promosi di menu <b>Mitra &rarr; Studio Promosi</b> sesuai batas harian. Disarankan membatasi HTTP Referrer API Key ke <code>agmkediri.vercel.app/*</code> di Google Cloud Console.
                 </div>
             </div>
         ` : '';
@@ -2229,7 +2317,8 @@ async function downloadBackupJSON() {
             maps_area: cleanArr(state.mapsArea),
             pengaturan_aplikasi: [
                 { kunci: 'WA_INVOICE_CONFIG', nilai: state.settings || DEFAULT_WA_CONFIG, updated_at: new Date().toISOString() },
-                { kunci: 'KOMISI_CONFIG', nilai: getKomisiConfig(), updated_at: new Date().toISOString() }
+                { kunci: 'KOMISI_CONFIG', nilai: getKomisiConfig(), updated_at: new Date().toISOString() },
+                { kunci: 'PROMO_AI_CONFIG', nilai: { ...DEFAULT_PROMO_AI_CONFIG, ...(state.promoAiConfig || {}) }, updated_at: new Date().toISOString() }
             ]
         }
     };

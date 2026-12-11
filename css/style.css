@@ -1061,3 +1061,8 @@
         html.dark .dark\:text-sky-400 { color: #38bdf8; }
         .disabled\:opacity-50:disabled { opacity: 0.5; }
         .disabled\:cursor-not-allowed:disabled { cursor: not-allowed; }
+        .max-w-full { max-width: 100%; }
+        .max-h-\[420px\] { max-height: 420px; }
+        .max-h-\[440px\] { max-height: 440px; }
+        .hover\:bg-emerald-500\/25:hover { background-color: rgba(16, 185, 129, 0.25); }
+        .hover\:bg-sky-500\/25:hover { background-color: rgba(14, 165, 233, 0.25); }
