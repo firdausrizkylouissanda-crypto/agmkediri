@@ -24,7 +24,6 @@ const state = {
     mapsArea: [],
     settings: {},
     komisiConfig: {},
-    promoAiConfig: {},
     undoStack: [],
     history: []
 };
@@ -213,14 +212,6 @@ const DEFAULT_KOMISI_CONFIG = {
     syaratSemuaLunas: false
 };
 
-const DEFAULT_PROMO_AI_CONFIG = {
-    geminiApiKey: '',
-    textModel: 'gemini-2.5-flash',
-    imageModel: 'gemini-2.5-flash-image',
-    defaultBrandTag: 'ARTHA GLOBAL MANDIRI • WiFi Cepat & Stabil',
-    dailyLimitPerUser: 15
-};
-
 let _isSyncingBeforeWrite = false;
 let _isWriteLocked = false;
 let _confirmCb = null;
@@ -349,7 +340,7 @@ async function resolveShortMapsUrl(url) {
 }
 
 // ================= LAZY-LOAD MODUL APLIKASI BERAT (ON-DEMAND) =================
-const APP_ASSET_VERSION = '3.30';
+const APP_ASSET_VERSION = '3.29';
 const _appModulePromises = {};
 const _appModuleLoaded = {};
 
@@ -440,26 +431,6 @@ _registerLazyModuleStubs('modules/maps.js', [
     'toggleMapQuickFilter',
     'onMapLayerFilterChange',
     'applyMapQuickStatus'
-]);
-_registerLazyModuleStubs('modules/promo.js', [
-    'renderPromoStudio',
-    'switchPromoMode',
-    'generatePromoAiPhoto',
-    'generatePromoCaptions',
-    'generatePromoVideoScriptAndVisuals',
-    'renderPromoMotionVideo',
-    'downloadPromoAsset',
-    'sharePromoAsset',
-    'addPromoFbGroup',
-    'deletePromoFbGroup',
-    'openPromoFbGroupAndCopy',
-    'copyPromoCaption',
-    'applyPromoIdeaPreset',
-    'onPromoPhotoUpload',
-    'onPromoVideoSlideUpload',
-    'redrawPromoPhotoCanvas',
-    'togglePromoFbGroupsCollapse',
-    'testGeminiConnectionFromSettings'
 ]);
 
 function isAnyModalOpen() {
@@ -964,7 +935,7 @@ async function loadAllSupabaseData(showLoading = false) {
 
         const settingsQuery = needHistNow
             ? supabaseClient.from('pengaturan_aplikasi').select('*')
-            : supabaseClient.from('pengaturan_aplikasi').select('*').in('kunci', ['WA_INVOICE_CONFIG', 'KOMISI_CONFIG', 'PROMO_AI_CONFIG']);
+            : supabaseClient.from('pengaturan_aplikasi').select('*').in('kunci', ['WA_INVOICE_CONFIG', 'KOMISI_CONFIG']);
         const mapQuery = needMapsNow
             ? supabaseClient.from('maps_area').select('*').order('name')
             : Promise.resolve({ data: null, error: null });
@@ -1024,9 +995,6 @@ async function loadAllSupabaseData(showLoading = false) {
 
         const komisiRow = (rSet.data || []).find(s => s.kunci === 'KOMISI_CONFIG');
         state.komisiConfig = komisiRow && komisiRow.nilai ? { ...DEFAULT_KOMISI_CONFIG, ...komisiRow.nilai } : { ...DEFAULT_KOMISI_CONFIG };
-
-        const promoAiRow = (rSet.data || []).find(s => s.kunci === 'PROMO_AI_CONFIG');
-        state.promoAiConfig = promoAiRow && promoAiRow.nilai ? { ...DEFAULT_PROMO_AI_CONFIG, ...promoAiRow.nilai } : { ...DEFAULT_PROMO_AI_CONFIG };
 
         if (needHistNow) {
             const undoRow = (rSet.data || []).find(s => s.kunci === 'UNDO_HISTORY_STACK');
@@ -1405,12 +1373,8 @@ async function downloadTableCSV(tableName) {
         const escapeCsv = (val, colName) => {
             if (val === null || val === undefined) return '""';
             let raw = val;
-            if (tableName === 'pengaturan_aplikasi' && colName === 'nilai' && raw && typeof raw === 'object') {
-                if (raw.waToken || raw.geminiApiKey) {
-                    raw = { ...raw };
-                    if (raw.waToken) raw.waToken = '***MASKED***';
-                    if (raw.geminiApiKey) raw.geminiApiKey = '***MASKED***';
-                }
+            if (tableName === 'pengaturan_aplikasi' && colName === 'nilai' && raw && typeof raw === 'object' && raw.waToken) {
+                raw = { ...raw, waToken: '***MASKED***' };
             }
             const str = typeof raw === 'object' ? JSON.stringify(raw) : String(raw);
             // Cegah Excel mengubah nomor WA panjang jadi notasi ilmiah (6.28E+12)

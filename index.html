@@ -27,8 +27,8 @@
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     </noscript>
-    <link rel="stylesheet" href="css/tailwind.css?v=3.30">
-    <link rel="stylesheet" href="css/style.css?v=3.30">
+    <link rel="stylesheet" href="css/tailwind.css?v=3.29">
+    <link rel="stylesheet" href="css/style.css?v=3.29">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen pb-24 text-sm">
 
@@ -306,97 +306,81 @@
             </div>
         </section>
 
-        <!-- ================= TAB 3: AGEN PEMASARAN (PROSPEK PSB & STUDIO PROMOSI AI) ================= -->
+        <!-- ================= TAB 3: AGEN PEMASARAN (PROSPEK PSB & KOMISI) ================= -->
         <section id="tab-marketing" class="tab-section hidden space-y-3">
-            <!-- SUB-TAB MITRA -->
-            <div class="segmented-bar bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-1.5 text-xs font-bold">
-                <button type="button" onclick="switchMktSub('psb')" id="mktSub-psb" class="py-2 px-2 rounded-lg gold-gradient text-slate-950 font-extrabold">
-                    <i class="fa-solid fa-bullhorn mr-1"></i>Prospek PSB
-                </button>
-                <button type="button" onclick="switchMktSub('promo')" id="mktSub-promo" class="py-2 px-2 rounded-lg bg-slate-100 dark:bg-slate-900 text-slate-500">
-                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Studio Promosi AI
-                </button>
-            </div>
-
-            <!-- SUB-PANEL 1: PROSPEK PSB -->
-            <div id="mktPanel-psb" class="space-y-3">
-                <div class="bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h2 class="text-sm sm:text-base font-bold"><i class="fa-solid fa-bullhorn text-amber-500 mr-1.5"></i>Mitra / Agen &amp; Prospek PSB</h2>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <button onclick="resetMktFilters()" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs font-semibold">
-                                <i class="fa-solid fa-rotate-left mr-1"></i> Reset
-                            </button>
-                            <button id="btnExportMkt" onclick="exportFilteredExcel('marketing')" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs" title="Download Excel sesuai filter">
-                                <i class="fa-solid fa-file-excel mr-1"></i> Excel
-                            </button>
-                            <button onclick="openProspekModal()" class="px-3.5 py-1.5 rounded-lg gold-gradient text-slate-950 font-bold text-xs">
-                                <i class="fa-solid fa-plus mr-1"></i> Input PSB
-                            </button>
-                        </div>
+            <div class="bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold"><i class="fa-solid fa-bullhorn text-amber-500 mr-1.5"></i>Mitra / Agen &amp; Prospek PSB</h2>
                     </div>
-                    <div class="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs">
-                        <div class="flex items-center gap-2">
-                            <input id="mktSearch" oninput="debounceCall('mkt', renderMarketing)" type="text" placeholder="Cari calon / wilayah..." class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-xs sm:text-sm">
-                            <button type="button" onclick="toggleMobileFilter('mktFilterExtra', this)" class="px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 font-bold text-xs shrink-0 flex items-center gap-1.5">
-                                <i class="fa-solid fa-sliders"></i><span>Filter Lengkap</span>
-                            </button>
-                        </div>
-                        <div id="mktFilterExtra" class="hidden grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-                            <select id="mktProvFilter" onchange="renderMarketing()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600"></select>
-                            <select id="mktAdminFilter" onchange="renderMarketing()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600"></select>
-                            <select id="mktStatusFilter" onchange="renderMarketing()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-medium">
-                                <option value="ALL">Semua Status</option>
-                                <option value="Prospek">Prospek (Input Baru)</option>
-                                <option value="Pending">Proses PSB (Pending)</option>
-                                <option value="Menunggu Reg/Bayar">Sudah Terpasang &amp; Menunggu Reg/Bayar</option>
-                                <option value="Belum Cair">Fee Belum Cair</option>
-                                <option value="Sudah Cair">Fee Sudah Cair</option>
-                                <option value="Komisi Provider">Komisi PSB Provider</option>
-                                <option value="Follow Up">Follow Up</option>
-                                <option value="Riwayat PSB">Semua Riwayat PSB (Arsip)</option>
-                                <option value="Riwayat Biaya Pasang">Riwayat Biaya Pasang</option>
-                            </select>
-                            <input id="mktDateFrom" onchange="renderMarketing()" type="date" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600">
-                            <input id="mktDateTo" onchange="renderMarketing()" type="date" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600">
-                        </div>
-                    </div>
-                </div>
-
-                <div id="mktStatsSection" class="space-y-1.5">
-                    <div onclick="toggleStatCardsPanel('marketingSummaryCards')" class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 cursor-pointer select-none">
-                        <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan PSB &amp; Fee <span class="text-[11px] font-semibold text-slate-400">(8 Kartu)</span></span>
-                        <button id="btnToggle-marketingSummaryCards" type="button" onclick="event.stopPropagation(); toggleStatCardsPanel('marketingSummaryCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
-                            <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="resetMktFilters()" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs font-semibold">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+                        </button>
+                        <button id="btnExportMkt" onclick="exportFilteredExcel('marketing')" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs" title="Download Excel sesuai filter">
+                            <i class="fa-solid fa-file-excel mr-1"></i> Excel
+                        </button>
+                        <button onclick="openProspekModal()" class="px-3.5 py-1.5 rounded-lg gold-gradient text-slate-950 font-bold text-xs">
+                            <i class="fa-solid fa-plus mr-1"></i> Input PSB
                         </button>
                     </div>
-                    <div id="marketingSummaryCards" class="hidden grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-1.5 stat-cards-compact"></div>
                 </div>
-
-                <div id="mktAdminPayoutBar" class="hidden action-center-box p-3 space-y-2.5"></div>
-
-                <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-                    <div id="prospekTableWrap" class="overflow-x-auto">
-                        <table class="table-fit text-left">
-                            <thead class="bg-slate-100 dark:bg-slate-900 text-xs uppercase font-bold text-slate-600 dark:text-slate-300">
-                                <tr>
-                                    <th class="p-2.5 w-[26%]">Calon Pelanggan & Alamat</th>
-                                    <th class="p-2.5 w-[24%]">Provider, Paket & Admin</th>
-                                    <th class="p-2.5 w-[24%]">Status PSB & Fee</th>
-                                    <th class="p-2.5 w-[26%] text-center">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody id="prospekTableBody" class="divide-y divide-slate-200 dark:divide-slate-700 text-xs sm:text-[13px]"></tbody>
-                        </table>
+                <div class="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs">
+                    <div class="flex items-center gap-2">
+                        <input id="mktSearch" oninput="debounceCall('mkt', renderMarketing)" type="text" placeholder="Cari calon / wilayah..." class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-xs sm:text-sm">
+                        <button type="button" onclick="toggleMobileFilter('mktFilterExtra', this)" class="px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 font-bold text-xs shrink-0 flex items-center gap-1.5">
+                            <i class="fa-solid fa-sliders"></i><span>Filter Lengkap</span>
+                        </button>
                     </div>
-                    <div id="prospekMobileCards" class="hidden m-card-list"></div>
+                    <div id="mktFilterExtra" class="hidden grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                        <select id="mktProvFilter" onchange="renderMarketing()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600"></select>
+                        <select id="mktAdminFilter" onchange="renderMarketing()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600"></select>
+                        <select id="mktStatusFilter" onchange="renderMarketing()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-medium">
+                            <option value="ALL">Semua Status</option>
+                            <option value="Prospek">Prospek (Input Baru)</option>
+                            <option value="Pending">Proses PSB (Pending)</option>
+                            <option value="Menunggu Reg/Bayar">Sudah Terpasang &amp; Menunggu Reg/Bayar</option>
+                            <option value="Belum Cair">Fee Belum Cair</option>
+                            <option value="Sudah Cair">Fee Sudah Cair</option>
+                            <option value="Komisi Provider">Komisi PSB Provider</option>
+                            <option value="Follow Up">Follow Up</option>
+                            <option value="Riwayat PSB">Semua Riwayat PSB (Arsip)</option>
+                            <option value="Riwayat Biaya Pasang">Riwayat Biaya Pasang</option>
+                        </select>
+                        <input id="mktDateFrom" onchange="renderMarketing()" type="date" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600">
+                        <input id="mktDateTo" onchange="renderMarketing()" type="date" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600">
+                    </div>
                 </div>
             </div>
 
-            <!-- SUB-PANEL 2: STUDIO PROMOSI AI (LAZY-LOADED modules/promo.js) -->
-            <div id="mktPanel-promo" class="hidden space-y-3"></div>
+            <div id="mktStatsSection" class="space-y-1.5">
+                <div onclick="toggleStatCardsPanel('marketingSummaryCards')" class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 cursor-pointer select-none">
+                    <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan PSB &amp; Fee <span class="text-[11px] font-semibold text-slate-400">(8 Kartu)</span></span>
+                    <button id="btnToggle-marketingSummaryCards" type="button" onclick="event.stopPropagation(); toggleStatCardsPanel('marketingSummaryCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
+                    </button>
+                </div>
+                <div id="marketingSummaryCards" class="hidden grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-1.5 stat-cards-compact"></div>
+            </div>
+
+            <div id="mktAdminPayoutBar" class="hidden action-center-box p-3 space-y-2.5"></div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+                <div id="prospekTableWrap" class="overflow-x-auto">
+                    <table class="table-fit text-left">
+                        <thead class="bg-slate-100 dark:bg-slate-900 text-xs uppercase font-bold text-slate-600 dark:text-slate-300">
+                            <tr>
+                                <th class="p-2.5 w-[26%]">Calon Pelanggan & Alamat</th>
+                                <th class="p-2.5 w-[24%]">Provider, Paket & Admin</th>
+                                <th class="p-2.5 w-[24%]">Status PSB & Fee</th>
+                                <th class="p-2.5 w-[26%] text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="prospekTableBody" class="divide-y divide-slate-200 dark:divide-slate-700 text-xs sm:text-[13px]"></tbody>
+                    </table>
+                </div>
+                <div id="prospekMobileCards" class="hidden m-card-list"></div>
+            </div>
         </section>
 
         <!-- ================= TAB 4: PEMBUKUAN, RIWAYAT SETOR & RIWAYAT BAYAR ================= -->
@@ -959,7 +943,7 @@
         </div>
         <div class="sidebar-footer hidden">
             <span>Billing &amp; PSB</span>
-            <span class="font-bold text-amber-500">v3.30</span>
+            <span class="font-bold text-amber-500">v3.29</span>
         </div>
     </nav>
 
@@ -1256,16 +1240,16 @@
     <!-- SUPABASE SDK (Chart.js, Leaflet, SheetJS & html2canvas dimuat on-demand) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- CORES -->
-    <script src="cores/config.js?v=3.30"></script>
-    <script src="cores/supabase-db.js?v=3.30"></script>
-    <script src="cores/auth.js?v=3.30"></script>
+    <script src="cores/config.js?v=3.29"></script>
+    <script src="cores/supabase-db.js?v=3.29"></script>
+    <script src="cores/auth.js?v=3.29"></script>
 
-    <!-- MODULES INTI (maps.js, promo.js, analytics.js, master.js & export.js dimuat lazy on-demand) -->
-    <script src="modules/billing-engine.js?v=3.30"></script>
-    <script src="modules/dashboard.js?v=3.30"></script>
-    <script src="modules/customers.js?v=3.30"></script>
-    <script src="modules/marketing.js?v=3.30"></script>
-    <script src="modules/transaksi.js?v=3.30"></script>
+    <!-- MODULES INTI (maps.js, analytics.js, master.js & export.js dimuat lazy on-demand) -->
+    <script src="modules/billing-engine.js?v=3.29"></script>
+    <script src="modules/dashboard.js?v=3.29"></script>
+    <script src="modules/customers.js?v=3.29"></script>
+    <script src="modules/marketing.js?v=3.29"></script>
+    <script src="modules/transaksi.js?v=3.29"></script>
     <script>
         if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
             window.addEventListener('load', () => {
