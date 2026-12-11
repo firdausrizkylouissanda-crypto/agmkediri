@@ -194,6 +194,12 @@ async function initMapsArea() {
                 openSaveCoverageModal();
             }
         });
+
+        window.addEventListener('resize', () => {
+            if (leafletMap && activeTab === 'maps') {
+                setTimeout(() => leafletMap.invalidateSize(true), 120);
+            }
+        });
     }
 
     const btnDraw = document.getElementById('btnToggleDrawMap');

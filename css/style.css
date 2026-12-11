@@ -370,7 +370,17 @@
                 font-size: 10.5px !important;
             }
             #mapContainer {
-                height: 360px !important;
+                width: 100% !important;
+                height: auto !important;
+                aspect-ratio: 3 / 5;
+                min-height: 500px;
+            }
+        }
+        @media (min-width: 641px) {
+            #mapContainer {
+                height: 74vh !important;
+                min-height: 620px;
+                max-height: 840px;
             }
         }
 
