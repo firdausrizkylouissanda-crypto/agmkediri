@@ -1590,9 +1590,9 @@ function detectLinkedTransaksiInfo(trx) {
     return null;
 }
 
-async function openTransaksiModal(editId = null) {
+async function openTransaksiModal(editId = null, skipSync = false) {
     if (!isSuper()) return;
-    if (editId) {
+    if (editId && !skipSync) {
         if (!(await syncBeforeWrite())) return;
     }
     const titleEl = document.getElementById('trxModalTitle');
@@ -1769,6 +1769,7 @@ async function saveTransaksi() {
             }
         } catch (e) {
             console.error('saveTransaksi Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal menyimpan transaksi kas.');
         }
     });
 }
@@ -1858,6 +1859,7 @@ async function deleteTransaksi(id) {
                 showToast('Transaksi & data terkait berhasil disinkronkan!');
             } catch (e) {
                 console.error('deleteTransaksi Error:', e);
+                if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal menghapus transaksi kas.');
             }
         }
     );

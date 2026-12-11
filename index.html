@@ -27,8 +27,8 @@
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     </noscript>
-    <link rel="stylesheet" href="css/tailwind.css?v=3.32">
-    <link rel="stylesheet" href="css/style.css?v=3.32">
+    <link rel="stylesheet" href="css/tailwind.css?v=3.34">
+    <link rel="stylesheet" href="css/style.css?v=3.34">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen pb-24 text-sm">
 
@@ -943,7 +943,7 @@
         </div>
         <div class="sidebar-footer hidden">
             <span>Billing &amp; PSB</span>
-            <span class="font-bold text-amber-500">v3.32</span>
+            <span class="font-bold text-amber-500">v3.34</span>
         </div>
     </nav>
 
@@ -955,6 +955,7 @@
                 <button onclick="closeModal('customerModal')" class="w-8 h-8 rounded-lg bg-white/10"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="p-4 space-y-3 text-xs overflow-y-auto">
+                <div id="customerModalDraftBar" class="hidden p-2 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-[11px] flex items-center justify-between gap-2"></div>
                 <input type="hidden" id="cId">
                 <div class="grid grid-cols-2 gap-2.5">
                     <div><label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">Nama KTP</label><input id="cNama" oninput="applyInputCase(this, 'upper')" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-sm uppercase"></div>
@@ -1059,6 +1060,7 @@
                 <button onclick="closeModal('prospekModal')" class="w-8 h-8 rounded-lg bg-white/10"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="p-4 space-y-3 text-xs overflow-y-auto">
+                <div id="prospekModalDraftBar" class="hidden p-2 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-[11px] flex items-center justify-between gap-2"></div>
                 <input type="hidden" id="pId">
                 <div id="pLinkedCustBanner" class="hidden p-2.5 rounded-lg bg-sky-500/10 border border-sky-500/30 flex flex-wrap items-center justify-between gap-2 text-[11px]"></div>
                 <div id="pMarketingWrap" class="hidden">
@@ -1130,6 +1132,7 @@
                 <button onclick="closeModal('transaksiModal')" class="w-8 h-8 rounded-lg bg-white/10"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="p-4 space-y-3 text-xs">
+                <div id="transaksiModalDraftBar" class="hidden p-2 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-[11px] flex items-center justify-between gap-2"></div>
                 <input type="hidden" id="tId">
                 <div id="trxLinkedWarn" class="hidden p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-[11px] font-semibold"></div>
                 <div class="grid grid-cols-2 gap-2">
@@ -1240,16 +1243,16 @@
     <!-- SUPABASE SDK (Chart.js, Leaflet, SheetJS & html2canvas dimuat on-demand) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- CORES -->
-    <script src="cores/config.js?v=3.32"></script>
-    <script src="cores/supabase-db.js?v=3.32"></script>
-    <script src="cores/auth.js?v=3.32"></script>
+    <script src="cores/config.js?v=3.34"></script>
+    <script src="cores/supabase-db.js?v=3.34"></script>
+    <script src="cores/auth.js?v=3.34"></script>
 
     <!-- MODULES INTI (maps.js, analytics.js, master.js & export.js dimuat lazy on-demand) -->
-    <script src="modules/billing-engine.js?v=3.32"></script>
-    <script src="modules/dashboard.js?v=3.32"></script>
-    <script src="modules/customers.js?v=3.32"></script>
-    <script src="modules/marketing.js?v=3.32"></script>
-    <script src="modules/transaksi.js?v=3.32"></script>
+    <script src="modules/billing-engine.js?v=3.34"></script>
+    <script src="modules/dashboard.js?v=3.34"></script>
+    <script src="modules/customers.js?v=3.34"></script>
+    <script src="modules/marketing.js?v=3.34"></script>
+    <script src="modules/transaksi.js?v=3.34"></script>
     <script>
         if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
             const hadSwController = Boolean(navigator.serviceWorker.controller);

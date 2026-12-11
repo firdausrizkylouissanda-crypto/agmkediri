@@ -2070,6 +2070,7 @@ async function saveMasterItem(type, editId = '') {
             showToast('Data master berhasil disimpan!');
         } catch (e) {
             console.error('saveMasterItem Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal menyimpan data master.');
         }
     });
 }
@@ -2174,6 +2175,7 @@ function deleteMasterItem(type, id) {
             showToast(`${meta.label} "${descName}" berhasil dihapus.`);
         } catch (e) {
             console.error('deleteMasterItem Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal menghapus data master.');
         }
     });
 }

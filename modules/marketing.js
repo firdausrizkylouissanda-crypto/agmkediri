@@ -820,6 +820,7 @@ async function saveProspekNote(prospekId) {
             showToast('Catatan prospek berhasil disimpan!');
         } catch (e) {
             console.error('saveProspekNote Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal menyimpan catatan prospek.');
         }
     });
 }
@@ -876,12 +877,13 @@ async function moveProspekToFollowUp(prospekId) {
                 : `Status "${freshP.nama_calon}" dikembalikan ke Prospek.`);
         } catch (e) {
             console.error('moveProspekToFollowUp Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal mengubah status Follow Up.');
         }
     });
 }
 
-async function openProspekModal(editId = null) {
-    if (editId && isSuper()) {
+async function openProspekModal(editId = null, skipSync = false) {
+    if (editId && isSuper() && !skipSync) {
         if (!(await syncBeforeWrite())) return;
     }
 
@@ -1208,6 +1210,7 @@ async function saveProspek() {
             }
         } catch (e) {
             console.error('saveProspek Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal menyimpan data prospek PSB.');
         }
     };
 
@@ -1317,6 +1320,7 @@ async function prosesProspekPsb(prospekId) {
                 showToast(`"${freshP.nama_calon}" masuk tahap Proses PSB (Pending). Klik "Aktifkan PSB" jika sudah terpasang.`);
             } catch (e) {
                 console.error('prosesProspekPsb Error:', e);
+                if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal memproses status PSB.');
             }
         }
     );
@@ -1412,6 +1416,7 @@ async function aktifkanProspek(prospekId) {
             showToast(`${freshP.nama_calon} resmi aktif sebagai pelanggan (Admin: ${getAdminName(assignedAdminId)})!`);
         } catch (e) {
             console.error('aktifkanProspek Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal mengaktifkan prospek PSB.');
         }
     });
 }
@@ -2676,6 +2681,7 @@ async function cairkanFeeMarketing(prospekId) {
             showToast('Fee PSB Mitra dicairkan & tercatat di pembukuan!');
         } catch (e) {
             console.error('cairkanFeeMarketing Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal mencairkan fee PSB.');
         }
     });
 }
@@ -2785,6 +2791,7 @@ async function hapusProspek(id) {
                 showToast('Data mitra / agen, pelanggan & pembukuan terkait berhasil dihapus!');
             } catch (e) {
                 console.error('hapusProspek Error:', e);
+                if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal menghapus data prospek PSB.');
             }
         }
     );

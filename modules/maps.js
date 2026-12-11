@@ -90,6 +90,11 @@ async function handleSharelokInput(inputId, statusId, latId = null, lngId = null
         if (statusEl) {
             statusEl.innerHTML = `<span class="text-emerald-500 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Koordinat siap: ${coord.lat.toFixed(6)}, ${coord.lng.toFixed(6)}</span>`;
         }
+        const parentModal = inputEl?.closest?.('#customerModal, #prospekModal');
+        if (parentModal && !parentModal.classList.contains('hidden')) {
+            parentModal.dataset.dirty = '1';
+            if (typeof scheduleSaveModalFormDraft === 'function') scheduleSaveModalFormDraft(parentModal.id);
+        }
         return coord;
     }
 
@@ -119,6 +124,11 @@ function fillGpsToInput(inputId, statusId, latId = null, lngId = null) {
             if (lngId) { const el = document.getElementById(lngId); if (el) el.value = lng; }
             if (statusEl) {
                 statusEl.innerHTML = `<span class="text-emerald-500 font-bold"><i class="fa-solid fa-location-dot mr-1"></i>GPS tertangkap: ${lat}, ${lng}</span>`;
+            }
+            const parentModal = inputEl?.closest?.('#customerModal, #prospekModal');
+            if (parentModal && !parentModal.classList.contains('hidden')) {
+                parentModal.dataset.dirty = '1';
+                if (typeof scheduleSaveModalFormDraft === 'function') scheduleSaveModalFormDraft(parentModal.id);
             }
             showToast('Koordinat GPS berhasil dimasukkan!');
         },

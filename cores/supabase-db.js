@@ -340,7 +340,7 @@ async function resolveShortMapsUrl(url) {
 }
 
 // ================= LAZY-LOAD MODUL APLIKASI BERAT (ON-DEMAND) =================
-const APP_ASSET_VERSION = '3.32';
+const APP_ASSET_VERSION = '3.34';
 const _appModulePromises = {};
 const _appModuleLoaded = {};
 
@@ -1090,7 +1090,28 @@ async function reloadSupabaseTables(tableNames = []) {
     }
 }
 
+function isLikelyNetworkError(err) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+    const msg = String(err?.message || err || '');
+    return /failed to fetch|networkerror|load failed|network request failed|timeout|err_internet_disconnected|abort/i.test(msg);
+}
+
+function notifyWriteError(err, fallbackMsg = 'Gagal memproses data.') {
+    if (err && err._agmToastShown) return;
+    if (err && typeof err === 'object') err._agmToastShown = true;
+    showToast(
+        isLikelyNetworkError(err)
+            ? 'Koneksi internet terputus. Isian Anda tetap aman — tunggu sinyal Live lalu coba lagi.'
+            : `${fallbackMsg} (${err?.message || err})`,
+        true
+    );
+}
+
 async function syncBeforeWrite(showLoading = false, forceFull = false) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        showToast('Koneksi internet terputus (Offline). Isian form tetap aman, coba simpan lagi saat sinyal kembali Live.', true);
+        return false;
+    }
     if (_isSyncingBeforeWrite) {
         showToast('Sek tak Proses...');
         return false;
@@ -1100,14 +1121,25 @@ async function syncBeforeWrite(showLoading = false, forceFull = false) {
         // Optimasi hemat bandwidth: cek 1 baris terakhir riwayat (~0.2 KB) dulu.
         // Jika belum ada aksi baru dari HP lain, tidak perlu menarik ulang seluruh 11 tabel!
         if (!forceFull && _lastFullSyncAt > 0) {
-            const { data, error } = await supabaseClient
-                .from('riwayat')
-                .select('id')
-                .order('created_at', { ascending: false })
-                .order('id', { ascending: false })
-                .limit(1);
-            if (!error && (data?.[0]?.id || '') === _lastSeenHistoryId) {
-                return true;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('riwayat')
+                    .select('id')
+                    .order('created_at', { ascending: false })
+                    .order('id', { ascending: false })
+                    .limit(1);
+                if (!error && (data?.[0]?.id || '') === _lastSeenHistoryId) {
+                    return true;
+                }
+                if (error && isLikelyNetworkError(error)) {
+                    showToast('Koneksi terputus saat memeriksa data terbaru. Isian form tetap aman, coba simpan lagi saat sinyal aktif.', true);
+                    return false;
+                }
+            } catch (headErr) {
+                if (isLikelyNetworkError(headErr)) {
+                    showToast('Koneksi terputus saat memeriksa data terbaru. Isian form tetap aman, coba simpan lagi saat sinyal aktif.', true);
+                    return false;
+                }
             }
         }
 
@@ -1123,30 +1155,87 @@ async function syncBeforeWrite(showLoading = false, forceFull = false) {
 }
 
 async function dbInsert(table, payload) {
-    const { data, error } = await supabaseClient.from(table).insert(payload).select();
-    if (error) {
-        showToast(`Gagal simpan ke ${table}: ${error.message}`, true);
-        throw error;
+    try {
+        const { data, error } = await supabaseClient.from(table).insert(payload).select();
+        if (error) {
+            error._agmToastShown = true;
+            showToast(
+                isLikelyNetworkError(error)
+                    ? 'Koneksi terputus saat menyimpan ke server. Isian form tidak hilang — tunggu sinyal Live lalu klik Simpan lagi.'
+                    : `Gagal simpan ke ${table}: ${error.message}`,
+                true
+            );
+            throw error;
+        }
+        return data;
+    } catch (err) {
+        if (!err?._agmToastShown) {
+            if (err && typeof err === 'object') err._agmToastShown = true;
+            showToast(
+                isLikelyNetworkError(err)
+                    ? 'Koneksi terputus saat menyimpan ke server. Isian form tidak hilang — tunggu sinyal Live lalu klik Simpan lagi.'
+                    : `Gagal memproses data di ${table}: ${err?.message || err}`,
+                true
+            );
+        }
+        throw err;
     }
-    return data;
 }
 
 async function dbUpdate(table, id, payload, pkCol = 'id') {
-    const { data, error } = await supabaseClient.from(table).update(payload).eq(pkCol, id).select();
-    if (error) {
-        showToast(`Gagal update ${table}: ${error.message}`, true);
-        throw error;
+    try {
+        const { data, error } = await supabaseClient.from(table).update(payload).eq(pkCol, id).select();
+        if (error) {
+            error._agmToastShown = true;
+            showToast(
+                isLikelyNetworkError(error)
+                    ? 'Koneksi terputus saat memperbarui ke server. Isian form tidak hilang — tunggu sinyal Live lalu klik Simpan lagi.'
+                    : `Gagal update ${table}: ${error.message}`,
+                true
+            );
+            throw error;
+        }
+        return data;
+    } catch (err) {
+        if (!err?._agmToastShown) {
+            if (err && typeof err === 'object') err._agmToastShown = true;
+            showToast(
+                isLikelyNetworkError(err)
+                    ? 'Koneksi terputus saat memperbarui ke server. Isian form tidak hilang — tunggu sinyal Live lalu klik Simpan lagi.'
+                    : `Gagal memproses data di ${table}: ${err?.message || err}`,
+                true
+            );
+        }
+        throw err;
     }
-    return data;
 }
 
 async function dbDelete(table, id, pkCol = 'id') {
-    const { error } = await supabaseClient.from(table).delete().eq(pkCol, id);
-    if (error) {
-        showToast(`Gagal hapus dari ${table}: ${error.message}`, true);
-        throw error;
+    try {
+        const { error } = await supabaseClient.from(table).delete().eq(pkCol, id);
+        if (error) {
+            error._agmToastShown = true;
+            showToast(
+                isLikelyNetworkError(error)
+                    ? 'Koneksi internet terputus saat menghapus data. Tunggu sinyal Live lalu coba lagi.'
+                    : `Gagal hapus dari ${table}: ${error.message}`,
+                true
+            );
+            throw error;
+        }
+        return true;
+    } catch (err) {
+        if (!err?._agmToastShown) {
+            if (err && typeof err === 'object') err._agmToastShown = true;
+            showToast(
+                isLikelyNetworkError(err)
+                    ? 'Koneksi internet terputus saat menghapus data. Tunggu sinyal Live lalu coba lagi.'
+                    : `Gagal memproses data di ${table}: ${err?.message || err}`,
+                true
+            );
+        }
+        throw err;
     }
-    return true;
 }
 
 const UNDO_STACK_LIMIT = 80;
@@ -1589,6 +1678,14 @@ async function withWriteLock(asyncTask) {
         await asyncTask();
     } catch (err) {
         console.error('WriteLock Error:', err);
+        if (!err?._agmToastShown) {
+            showToast(
+                isLikelyNetworkError(err)
+                    ? 'Koneksi internet terputus saat memproses aksi. Tunggu sinyal Live lalu coba lagi.'
+                    : 'Gagal memproses aksi: ' + (err?.message || err),
+                true
+            );
+        }
     } finally {
         _isWriteLocked = false;
         if (loader) {
@@ -1714,6 +1811,210 @@ const _DIRTY_TRACKED_MODALS = new Set([
     'masterModal'
 ]);
 
+const _DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+const _draftSaveTimers = {};
+const _DRAFT_MODAL_CONFIG = {
+    customerModal: {
+        idField: 'cId',
+        fields: ['cNama', 'cWa', 'cAlamat', 'cSharelok', 'cLat', 'cLng', 'cTglPasang', 'cTglTagih', 'cProvider', 'cPaket', 'cAdmin', 'cStatus', 'cBiayaPasang', 'cTglPutus', 'cCatatan'],
+        meaningfulFields: ['cNama', 'cWa', 'cAlamat', 'cSharelok', 'cCatatan']
+    },
+    prospekModal: {
+        idField: 'pId',
+        fields: ['pMarketingId', 'pNama', 'pWa', 'pAlamat', 'pSharelok', 'pProvider', 'pPaket', 'pBiayaPasang', 'pCatatan'],
+        meaningfulFields: ['pNama', 'pWa', 'pAlamat', 'pSharelok', 'pCatatan']
+    },
+    transaksiModal: {
+        idField: 'tId',
+        fields: ['tTanggal', 'tJenis', 'tKategori', 'tNominal', 'tKeterangan'],
+        meaningfulFields: ['tNominal', 'tKeterangan']
+    }
+};
+
+function _getFormDraftStorageKey(modalId) {
+    const uid = state.user?.id || 'guest';
+    return `AGM_FORM_DRAFT_V1_${uid}_${modalId}`;
+}
+
+function _hideModalDraftBar(modalId) {
+    const bar = document.getElementById(`${modalId}DraftBar`);
+    if (bar) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+    }
+}
+
+function clearModalFormDraft(modalId) {
+    clearTimeout(_draftSaveTimers[modalId]);
+    try { localStorage.removeItem(_getFormDraftStorageKey(modalId)); } catch (e) {}
+    _hideModalDraftBar(modalId);
+}
+
+function saveModalFormDraftNow(modalId) {
+    const cfg = _DRAFT_MODAL_CONFIG[modalId];
+    if (!cfg) return;
+    const modalEl = document.getElementById(modalId);
+    if (!modalEl || modalEl.classList.contains('hidden')) return;
+
+    const recordId = (document.getElementById(cfg.idField)?.value || '').trim();
+    const mode = recordId ? 'EDIT' : 'NEW';
+    const fields = {};
+    cfg.fields.forEach(fid => {
+        const el = document.getElementById(fid);
+        if (el) fields[fid] = el.value ?? '';
+    });
+
+    if (mode === 'NEW') {
+        const hasMeaningfulText = cfg.meaningfulFields.some(fid => String(fields[fid] || '').trim().length > 0);
+        const bpVal = Number(fields.cBiayaPasang || fields.pBiayaPasang || 0);
+        if (!hasMeaningfulText && bpVal <= 0) {
+            try { localStorage.removeItem(_getFormDraftStorageKey(modalId)); } catch (e) {}
+            return;
+        }
+    }
+
+    try {
+        localStorage.setItem(_getFormDraftStorageKey(modalId), JSON.stringify({
+            savedAt: Date.now(),
+            savedLabel: getWIBTimestamp(),
+            mode,
+            recordId,
+            fields
+        }));
+    } catch (e) {}
+}
+
+function scheduleSaveModalFormDraft(modalId) {
+    if (!_DRAFT_MODAL_CONFIG[modalId]) return;
+    clearTimeout(_draftSaveTimers[modalId]);
+    _draftSaveTimers[modalId] = setTimeout(() => {
+        saveModalFormDraftNow(modalId);
+    }, 300);
+}
+
+function restoreModalFormDraftIfMatches(modalId) {
+    const cfg = _DRAFT_MODAL_CONFIG[modalId];
+    if (!cfg) return;
+    _hideModalDraftBar(modalId);
+
+    let draft = null;
+    try {
+        const raw = localStorage.getItem(_getFormDraftStorageKey(modalId));
+        if (!raw) return;
+        draft = JSON.parse(raw);
+    } catch (e) {
+        clearModalFormDraft(modalId);
+        return;
+    }
+
+    if (!draft || !draft.fields || !draft.savedAt || (Date.now() - Number(draft.savedAt)) > _DRAFT_TTL_MS) {
+        clearModalFormDraft(modalId);
+        return;
+    }
+
+    const currentRecordId = (document.getElementById(cfg.idField)?.value || '').trim();
+    const currentMode = currentRecordId ? 'EDIT' : 'NEW';
+    if (draft.mode !== currentMode || String(draft.recordId || '') !== currentRecordId) {
+        return;
+    }
+
+    const df = draft.fields;
+    const hasDiff = cfg.fields.some(fid => {
+        if (!Object.prototype.hasOwnProperty.call(df, fid)) return false;
+        const el = document.getElementById(fid);
+        if (!el || el.readOnly || el.disabled) return false;
+        return String(el.value ?? '') !== String(df[fid] ?? '');
+    });
+    if (!hasDiff) return;
+
+    const setValIfEditable = (fid, val) => {
+        const el = document.getElementById(fid);
+        if (!el || el.readOnly || el.disabled) return;
+        if (el.tagName === 'SELECT') {
+            if ([...el.options].some(o => o.value === String(val ?? ''))) {
+                el.value = String(val ?? '');
+            }
+        } else {
+            el.value = val ?? '';
+        }
+    };
+
+    if (modalId === 'customerModal') {
+        if (df.cProvider !== undefined) {
+            setValIfEditable('cProvider', df.cProvider);
+            if (typeof syncPaketDropdown === 'function') syncPaketDropdown('cProvider', 'cPaket', df.cPaket || '');
+        }
+        cfg.fields.forEach(fid => {
+            if (fid === 'cProvider' || fid === 'cPaket') return;
+            if (df[fid] !== undefined) setValIfEditable(fid, df[fid]);
+        });
+        if (typeof toggleTanggalPutusField === 'function') toggleTanggalPutusField();
+        const coordStEl = document.getElementById('cCoordStatus');
+        const latNum = parseFloat(df.cLat);
+        const lngNum = parseFloat(df.cLng);
+        if (coordStEl && !isNaN(latNum) && !isNaN(lngNum)) {
+            coordStEl.innerHTML = `<span class="text-emerald-500 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Koordinat draf: ${latNum.toFixed(6)}, ${lngNum.toFixed(6)}</span>`;
+        }
+    } else if (modalId === 'prospekModal') {
+        if (df.pProvider !== undefined) {
+            setValIfEditable('pProvider', df.pProvider);
+            if (typeof syncPaketDropdown === 'function') syncPaketDropdown('pProvider', 'pPaket', df.pPaket || '');
+        }
+        cfg.fields.forEach(fid => {
+            if (fid === 'pProvider' || fid === 'pPaket') return;
+            if (fid === 'pMarketingId' && (typeof isSuper !== 'function' || !isSuper())) return;
+            if (df[fid] !== undefined) setValIfEditable(fid, df[fid]);
+        });
+        if (typeof calcAutoFeeMarketing === 'function') calcAutoFeeMarketing();
+        const pCoordStEl = document.getElementById('pCoordStatus');
+        if (pCoordStEl && df.pSharelok && typeof parseCoordsFromText === 'function') {
+            const coord = parseCoordsFromText(df.pSharelok);
+            if (coord) {
+                pCoordStEl.innerHTML = `<span class="text-emerald-500 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Koordinat draf: ${coord.lat.toFixed(6)}, ${coord.lng.toFixed(6)}</span>`;
+            }
+        }
+    } else if (modalId === 'transaksiModal') {
+        if (df.tJenis !== undefined) {
+            setValIfEditable('tJenis', df.tJenis);
+            if (typeof syncTrxCategoryDropdown === 'function') syncTrxCategoryDropdown(df.tKategori || '');
+        }
+        cfg.fields.forEach(fid => {
+            if (fid === 'tJenis') return;
+            if (df[fid] !== undefined) setValIfEditable(fid, df[fid]);
+        });
+    }
+
+    const modalEl = document.getElementById(modalId);
+    if (modalEl) modalEl.dataset.dirty = '1';
+
+    const bar = document.getElementById(`${modalId}DraftBar`);
+    if (bar) {
+        bar.innerHTML = `
+            <span class="min-w-0 truncate"><i class="fa-solid fa-floppy-disk mr-1"></i>Draf belum tersimpan dipulihkan (${escapeHtml(draft.savedLabel || 'baru saja')})</span>
+            <button type="button" onclick="discardModalFormDraft('${modalId}')" class="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-500 font-bold text-[10px] shrink-0">Reset Draf</button>
+        `;
+        bar.classList.remove('hidden');
+    }
+}
+
+function discardModalFormDraft(modalId) {
+    const cfg = _DRAFT_MODAL_CONFIG[modalId];
+    if (!cfg) return;
+    const recId = (document.getElementById(cfg.idField)?.value || '').trim();
+    clearModalFormDraft(modalId);
+    const modalEl = document.getElementById(modalId);
+    if (modalEl) modalEl.dataset.dirty = '0';
+
+    if (modalId === 'customerModal' && typeof openCustomerModal === 'function') {
+        openCustomerModal(recId || null, true);
+    } else if (modalId === 'prospekModal' && typeof openProspekModal === 'function') {
+        openProspekModal(recId || null, true);
+    } else if (modalId === 'transaksiModal' && typeof openTransaksiModal === 'function') {
+        openTransaksiModal(recId || null, true);
+    }
+    showToast('Draf direset.');
+}
+
 function _isModalEditableForm(el) {
     if (!el || !_DIRTY_TRACKED_MODALS.has(el.id)) return false;
     if (el.id !== 'masterModal') return true;
@@ -1787,6 +2088,7 @@ function openModal(id) {
         _openModalStack.push(id);
         _pushModalHistoryGuard();
         _syncBodyModalScrollLock();
+        if (_DRAFT_MODAL_CONFIG[id]) restoreModalFormDraftIfMatches(id);
     }
 }
 
@@ -1802,6 +2104,11 @@ function closeModal(id, force = false, fromPopstate = false) {
             () => closeModal(id, true)
         );
         return;
+    }
+    if (force && _DRAFT_MODAL_CONFIG[id]) {
+        clearModalFormDraft(id);
+    } else if (_DRAFT_MODAL_CONFIG[id]) {
+        clearTimeout(_draftSaveTimers[id]);
     }
     el.dataset.dirty = '0';
     el.classList.add('hidden');
@@ -1829,6 +2136,9 @@ if (typeof window !== 'undefined' && !window._agmModalUxBound) {
         const modal = target.closest('#customerModal, #prospekModal, #transaksiModal, #masterModal');
         if (modal && !modal.classList.contains('hidden') && _isModalEditableForm(modal)) {
             modal.dataset.dirty = '1';
+            if (_DRAFT_MODAL_CONFIG[modal.id]) {
+                scheduleSaveModalFormDraft(modal.id);
+            }
         }
     };
     document.addEventListener('input', markDirtyFromEvent, true);
@@ -2177,6 +2487,7 @@ async function handleQuickPhotoUpload(inputEl) {
             showToast('Foto rumah berhasil diunggah!');
         } catch (e) {
             console.error('handleQuickPhotoUpload Error:', e);
+            notifyWriteError(e, 'Gagal mengunggah foto rumah.');
         } finally {
             if (inputEl) inputEl.value = '';
         }
@@ -2227,6 +2538,7 @@ function confirmQuickPhotoDelete() {
             showToast('Foto rumah berhasil dihapus.');
         } catch (e) {
             console.error('confirmQuickPhotoDelete Error:', e);
+            notifyWriteError(e, 'Gagal menghapus foto rumah.');
         }
     });
 }

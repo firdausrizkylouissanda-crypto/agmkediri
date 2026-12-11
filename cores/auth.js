@@ -336,6 +336,10 @@ async function handleLogin() {
         if (errEl) errEl.classList.remove('hidden');
         return;
     }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        showToast('Koneksi internet terputus (Offline). Periksa jaringan lalu coba login lagi.', true);
+        return;
+    }
 
     await withWriteLock(async () => {
         const { data, error } = await supabaseClient.rpc('agm_login', {
@@ -343,6 +347,10 @@ async function handleLogin() {
             p_pin: p
         });
 
+        if (error && typeof isLikelyNetworkError === 'function' && isLikelyNetworkError(error)) {
+            showToast('Koneksi internet terputus saat login. Periksa jaringan lalu coba lagi.', true);
+            return;
+        }
         if (error || !data || !data.ok || !data.token) {
             if (errEl) errEl.classList.remove('hidden');
             return;

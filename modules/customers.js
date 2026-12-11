@@ -493,9 +493,9 @@ async function copyCustomerData(customerId) {
     }
 }
 
-async function openCustomerModal(editId = null) {
+async function openCustomerModal(editId = null, skipSync = false) {
     if (!isSuper()) return;
-    if (editId) {
+    if (editId && !skipSync) {
         if (!(await syncBeforeWrite())) return;
     }
 
@@ -852,6 +852,7 @@ async function saveCustomer() {
             showToast('Data pelanggan tersimpan di Supabase!');
         } catch (e) {
             console.error('saveCustomer Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal menyimpan data pelanggan.');
         }
     };
 
@@ -973,6 +974,7 @@ async function deleteCustomer(id) {
             showToast('Pelanggan, data Mitra / Agen PSB, riwayat bayar & pembukuan terkait berhasil dihapus.');
         } catch (e) {
             console.error('deleteCustomer Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal menghapus pelanggan.');
         }
     });
 }
@@ -1353,6 +1355,7 @@ async function savePaymentNoteSync(customerId, paymentId, selectedYear = null) {
             showToast('Note +/- disimpan! Kas, Saldo Belum/Sudah Setor & Tagihan otomatis tersinkron.');
         } catch (e) {
             console.error('savePaymentNoteSync Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal menyimpan catatan pembayaran.');
         }
     });
 }

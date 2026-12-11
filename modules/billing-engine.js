@@ -328,6 +328,7 @@ async function deletePaymentUnified({ paymentId = null, transactionId = null, re
         showToast('Riwayat bayar, pembukuan & saldo admin berhasil disinkronkan!');
     } catch (e) {
         console.error('deletePaymentUnified Error:', e);
+        if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal menghapus riwayat pembayaran.');
     }
 }
 
@@ -1070,6 +1071,7 @@ async function prosesRegistrasiGratis(customerId, customPeriod = null, reopenYea
                     : `Registrasi Gratis (Rp 0) untuk ${freshCust.nama_ktp} berhasil dicatat!`);
             } catch (e) {
                 console.error('prosesRegistrasiGratis Error:', e);
+                if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal mencatat registrasi gratis.');
             }
         }
     );
@@ -1279,6 +1281,7 @@ async function prosesBayarAkumulasi(customerId, targetYear, targetMonthIdx, reop
             showToast(`Berhasil mencatat ${freshItems.length} bulan (${formatRupiah(freshTotal)})${bpCreated ? ` + Biaya Pasang ${formatRupiah(bpCreated.nominal)}` : ''} untuk ${freshCust.nama_ktp}!${waStatusMsg}`);
         } catch (e) {
             console.error('prosesBayarAkumulasi Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal memproses pembayaran tagihan.');
         }
     });
 }

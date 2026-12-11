@@ -1,9 +1,56 @@
 -- ============================================================
 -- ATOMIC RPC UNTUK UNDO RIWAYAT (SUPABASE SQL EDITOR)
 -- Jalankan skrip ini sekali di SQL Editor Supabase agar operasi
--- Undo (delete & upsert lintas tabel) berjalan 100% atomik di server.
+-- Undo (delete & upsert lintas tabel) berjalan 100% atomik di server
+-- dan memverifikasi token sesi x-agm-token + role Superadmin/Admin Kantor.
 -- Jika salah satu operasi gagal, seluruh perubahan otomatis di-rollback.
 -- ============================================================
+
+CREATE OR REPLACE FUNCTION public._agm_require_session(
+    p_allowed_roles text[] DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_headers jsonb;
+    v_token text;
+    v_check jsonb;
+    v_role text;
+BEGIN
+    v_headers := COALESCE(NULLIF(current_setting('request.headers', true), ''), '{}')::jsonb;
+    v_token := NULLIF(trim(COALESCE(v_headers->>'x-agm-token', '')), '');
+
+    IF v_token IS NULL THEN
+        RETURN jsonb_build_object(
+            'ok', false,
+            'message', 'Akses ditolak: sesi login tidak ditemukan. Silakan login ulang.'
+        );
+    END IF;
+
+    v_check := public.agm_verify_session(v_token);
+    IF COALESCE((v_check->>'ok')::boolean, false) IS NOT TRUE THEN
+        RETURN jsonb_build_object(
+            'ok', false,
+            'message', 'Akses ditolak: sesi login tidak valid atau telah berakhir.'
+        );
+    END IF;
+
+    v_role := lower(COALESCE(v_check->'user'->>'role', ''));
+    IF p_allowed_roles IS NOT NULL AND NOT (v_role = ANY(p_allowed_roles)) THEN
+        RETURN jsonb_build_object(
+            'ok', false,
+            'message', 'Akses ditolak: role Anda tidak memiliki izin untuk aksi ini.'
+        );
+    END IF;
+
+    RETURN v_check;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public._agm_require_session(text[]) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.agm_execute_undo_ops(
     p_ops jsonb
@@ -11,8 +58,10 @@ CREATE OR REPLACE FUNCTION public.agm_execute_undo_ops(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
+    v_auth jsonb;
     v_op jsonb;
     v_action text;
     v_table text;
@@ -36,6 +85,11 @@ DECLARE
         'riwayat'
     ];
 BEGIN
+    v_auth := public._agm_require_session(ARRAY['superadmin', 'admin_kantor']);
+    IF COALESCE((v_auth->>'ok')::boolean, false) IS NOT TRUE THEN
+        RETURN v_auth;
+    END IF;
+
     IF p_ops IS NULL OR jsonb_typeof(p_ops) <> 'array' THEN
         RETURN jsonb_build_object('ok', false, 'message', 'Payload operasi Undo tidak valid.');
     END IF;

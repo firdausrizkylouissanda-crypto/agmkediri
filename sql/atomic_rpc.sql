@@ -1,8 +1,55 @@
 -- ============================================================
 -- ATOMIC RPC UNTUK PEMBAYARAN & SETOR KANTOR (SUPABASE SQL EDITOR)
 -- Jalankan skrip ini sekali di SQL Editor Supabase agar operasi
--- bayar tagihan dan setor kantor berjalan 100% atomik di server.
+-- bayar tagihan dan setor kantor berjalan 100% atomik di server
+-- dan memverifikasi token sesi x-agm-token + role user.
 -- ============================================================
+
+CREATE OR REPLACE FUNCTION public._agm_require_session(
+    p_allowed_roles text[] DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_headers jsonb;
+    v_token text;
+    v_check jsonb;
+    v_role text;
+BEGIN
+    v_headers := COALESCE(NULLIF(current_setting('request.headers', true), ''), '{}')::jsonb;
+    v_token := NULLIF(trim(COALESCE(v_headers->>'x-agm-token', '')), '');
+
+    IF v_token IS NULL THEN
+        RETURN jsonb_build_object(
+            'ok', false,
+            'message', 'Akses ditolak: sesi login tidak ditemukan. Silakan login ulang.'
+        );
+    END IF;
+
+    v_check := public.agm_verify_session(v_token);
+    IF COALESCE((v_check->>'ok')::boolean, false) IS NOT TRUE THEN
+        RETURN jsonb_build_object(
+            'ok', false,
+            'message', 'Akses ditolak: sesi login tidak valid atau telah berakhir.'
+        );
+    END IF;
+
+    v_role := lower(COALESCE(v_check->'user'->>'role', ''));
+    IF p_allowed_roles IS NOT NULL AND NOT (v_role = ANY(p_allowed_roles)) THEN
+        RETURN jsonb_build_object(
+            'ok', false,
+            'message', 'Akses ditolak: role Anda tidak memiliki izin untuk aksi ini.'
+        );
+    END IF;
+
+    RETURN v_check;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public._agm_require_session(text[]) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.agm_proses_bayar_akumulasi(
     p_customer_id text,
@@ -12,11 +59,18 @@ CREATE OR REPLACE FUNCTION public.agm_proses_bayar_akumulasi(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
+    v_auth jsonb;
     v_cust_exists boolean;
     v_dup_period text;
 BEGIN
+    v_auth := public._agm_require_session(ARRAY['superadmin', 'admin_kantor', 'admin']);
+    IF COALESCE((v_auth->>'ok')::boolean, false) IS NOT TRUE THEN
+        RETURN v_auth;
+    END IF;
+
     -- Kunci baris pelanggan agar tidak terjadi pembayaran ganda bersamaan
     SELECT EXISTS(
         SELECT 1 FROM public.pelanggan WHERE id = p_customer_id FOR UPDATE
@@ -121,11 +175,18 @@ CREATE OR REPLACE FUNCTION public.agm_proses_setor_kantor(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
+    v_auth jsonb;
     v_locked_count integer := 0;
     v_already_settled integer := 0;
 BEGIN
+    v_auth := public._agm_require_session(ARRAY['superadmin', 'admin_kantor']);
+    IF COALESCE((v_auth->>'ok')::boolean, false) IS NOT TRUE THEN
+        RETURN v_auth;
+    END IF;
+
     IF COALESCE(array_length(p_pay_ids, 1), 0) > 0 THEN
         -- Kunci semua baris pembayaran target sebelum update
         SELECT
