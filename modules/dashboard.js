@@ -884,11 +884,14 @@ function renderDashboardPsbMonitor(admFilter = 'ALL', provFilter = 'ALL', q = ''
 
     box.classList.remove('hidden');
     box.innerHTML = `
-        <div class="p-3 ${_dashPsbCollapsed ? '' : 'border-b border-slate-200 dark:border-slate-700'} flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-                <h3 class="text-sm font-bold"><i class="fa-solid fa-plug-circle-bolt text-sky-500 mr-1.5"></i>Monitor PSB &amp; Aktivasi</h3>
-                <button type="button" onclick="toggleDashPsbCollapse()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5">
-                    <i class="fa-solid ${_dashPsbCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'}"></i><span>${_dashPsbCollapsed ? `Buka (${totalAll})` : 'Tutup'}</span>
+        <div class="p-3 ${_dashPsbCollapsed ? '' : 'border-b border-slate-200 dark:border-slate-700'} space-y-2">
+            <div onclick="toggleDashPsbCollapse()" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <h3 class="text-xs sm:text-sm font-bold truncate"><i class="fa-solid fa-plug-circle-bolt text-sky-500 mr-1.5"></i>Monitor PSB &amp; Aktivasi</h3>
+                    <span class="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[10px] font-extrabold text-sky-500 shrink-0">${totalAll}</span>
+                </div>
+                <button type="button" onclick="event.stopPropagation(); toggleDashPsbCollapse()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid ${_dashPsbCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'}"></i><span>${_dashPsbCollapsed ? 'Buka' : 'Tutup'}</span>
                 </button>
             </div>
             <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">

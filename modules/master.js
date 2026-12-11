@@ -1503,11 +1503,14 @@ function renderMasterTable() {
             <div class="p-4 space-y-4 text-xs">
                 <div class="flex flex-wrap gap-3 items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
                     <div>
-                        <div class="font-bold text-sm">Backup Lengkap Seluruh Tabel Supabase (${totalAllRows} Baris Data)</div>
+                        <div class="font-bold text-sm">Backup Lengkap Seluruh Tabel Supabase (${totalAllRows} Baris Termuat)</div>
                         <div class="text-slate-400 mt-0.5">
                             ${lastBackupAt
                                 ? `<i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i>Backup terakhir di perangkat ini: <b class="text-slate-600 dark:text-slate-200">${escapeHtml(lastBackupAt)}</b>`
                                 : `<i class="fa-solid fa-clock text-amber-500 mr-1"></i>Belum pernah mengunduh backup di perangkat ini.`}
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-1">
+                            <i class="fa-solid fa-shield-halved text-emerald-500 mr-1"></i>Unduh JSON mengambil <b>100% seluruh 11 tabel</b> langsung dari Supabase (termasuk transaksi &amp; bayar &gt;14 bulan, pengaturan rumus komisi, area maps, dan log riwayat).
                         </div>
                     </div>
                     <div class="flex flex-wrap gap-2">
@@ -2199,8 +2202,8 @@ async function downloadBackupJSON() {
         if (activeMasterSub === 'backup') renderMasterTable();
     };
     if (typeof downloadFullBackupJSON === 'function') {
-        await downloadFullBackupJSON();
-        markBackupTime();
+        const ok = await downloadFullBackupJSON();
+        if (ok) markBackupTime();
         return;
     }
 
@@ -2211,7 +2214,7 @@ async function downloadBackupJSON() {
 
     const payload = {
         app: 'AGM_BILLING_BACKUP',
-        version: 2,
+        version: 3,
         exported_at: new Date().toISOString(),
         exported_by: state.user?.nama_lengkap || 'Superadmin',
         tables: {
@@ -2239,7 +2242,7 @@ async function downloadBackupJSON() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 5000);
     markBackupTime();
     showToast('File Backup JSON berhasil diunduh!');
 }
@@ -2256,8 +2259,18 @@ function restoreBackupJSON(inputEl) {
     reader.onload = () => {
         try {
             const parsed = JSON.parse(String(reader.result || '{}'));
-            const tables = parsed?.tables && typeof parsed.tables === 'object' ? parsed.tables : parsed;
-            if (!tables || typeof tables !== 'object' || (!Array.isArray(tables.pelanggan) && !Array.isArray(tables.user_admin) && !Array.isArray(tables.provider))) {
+            const rawTables = parsed?.tables && typeof parsed.tables === 'object' ? parsed.tables : parsed;
+            if (!rawTables || typeof rawTables !== 'object') {
+                showToast('Format file JSON backup tidak valid!', true);
+                return;
+            }
+            const tables = {};
+            Object.keys(rawTables).forEach(k => {
+                tables[k.toLowerCase()] = rawTables[k];
+            });
+            const hasKnownTable = ['pelanggan', 'user_admin', 'provider', 'paket', 'transaksi', 'riwayat_bayar_pelanggan', 'prospek_psb', 'maps_area', 'pengaturan_aplikasi']
+                .some(name => Array.isArray(tables[name]));
+            if (!hasKnownTable) {
                 showToast('Format file JSON backup tidak valid!', true);
                 return;
             }
@@ -2266,7 +2279,7 @@ function restoreBackupJSON(inputEl) {
 
             askConfirm(
                 'Konfirmasi Restore Database JSON',
-                `Restore ${totalRowsPreview} baris data dari "${file.name}"? Data dengan ID yang sama akan diperbarui, dan PIN akun user yang sudah ada tetap aman tidak tertimpa.`,
+                `Restore ${totalRowsPreview} baris data dari "${file.name}"? Data dengan ID yang sama akan diperbarui, data yang terhapus akan dikembalikan, dan PIN akun user yang sudah ada tetap aman tidak tertimpa.`,
                 async () => {
                     if (!(await syncBeforeWrite())) return;
 
@@ -2280,31 +2293,43 @@ function restoreBackupJSON(inputEl) {
                         { name: 'transaksi', pk: 'id' },
                         { name: 'riwayat_bayar_pelanggan', pk: 'id' },
                         { name: 'prospek_psb', pk: 'id' },
-                        { name: 'maps_area', pk: 'id' }
+                        { name: 'maps_area', pk: 'id' },
+                        { name: 'riwayat', pk: 'id' }
                     ];
 
                     const restoredWithTempPin = [];
                     const CHUNK_SIZE = 200;
+                    let totalRestored = 0;
 
                     try {
                         for (const tbl of orderedTables) {
                             const rawRows = tables[tbl.name];
                             if (!Array.isArray(rawRows) || !rawRows.length) continue;
 
-                            const cleanRows = rawRows
-                                .map(r => (typeof normalizeRestoreRow === 'function' ? normalizeRestoreRow(tbl.name, r) : sanitizeBackupRow(r)))
-                                .filter(r => r && r[tbl.pk]);
+                            // Deduplikasi berdasarkan primary key agar batch upsert tidak gagal (anti ON CONFLICT duplicate row)
+                            const uniqueMap = new Map();
+                            rawRows.forEach(r => {
+                                const normalized = typeof normalizeRestoreRow === 'function'
+                                    ? normalizeRestoreRow(tbl.name, r)
+                                    : sanitizeBackupRow(r);
+                                const pkVal = normalized?.[tbl.pk];
+                                if (pkVal) uniqueMap.set(pkVal, normalized);
+                            });
+                            const cleanRows = Array.from(uniqueMap.values());
                             if (!cleanRows.length) continue;
 
                             // Penanganan khusus user_admin:
-                            // - User yang sudah ada: UPDATE tanpa menyentuh kolom PIN (menghindari error 400 NOT NULL)
-                            // - User baru yang sempat terhapus di DB: INSERT dengan PIN sementara '1234' jika PIN tidak ada di JSON
+                            // - User yang sudah ada di DB: UPDATE tanpa menyentuh kolom PIN (PIN aktif saat ini 100% aman!)
+                            // - User baru / yang sempat terhapus di DB: INSERT pakai PIN backup (atau sementara '1234' jika kosong)
                             if (tbl.name === 'user_admin') {
-                                const existingIds = new Set((state.admins || []).map(a => a.id));
+                                const { data: freshAdminIds, error: admFetchErr } = await supabaseClient
+                                    .from('user_admin')
+                                    .select('id');
+                                if (admFetchErr) throw new Error(`[user_admin check] ${admFetchErr.message}`);
+                                const existingIds = new Set((freshAdminIds || state.admins || []).map(a => a.id));
                                 for (const row of cleanRows) {
                                     if (existingIds.has(row.id)) {
                                         const { id, pin, ...updatePatch } = row;
-                                        if (pin) updatePatch.pin = pin;
                                         const { error } = await supabaseClient
                                             .from('user_admin')
                                             .update(updatePatch)
@@ -2312,6 +2337,7 @@ function restoreBackupJSON(inputEl) {
                                         if (error) {
                                             throw new Error(`[user_admin update ${id}] ${error.message || error.details || 'Error'}`);
                                         }
+                                        totalRestored++;
                                     } else {
                                         const insertRow = { ...row };
                                         if (!insertRow.pin) {
@@ -2324,6 +2350,7 @@ function restoreBackupJSON(inputEl) {
                                         if (error) {
                                             throw new Error(`[user_admin insert ${insertRow.id}] ${error.message || error.details || 'Error'}`);
                                         }
+                                        totalRestored++;
                                     }
                                 }
                                 continue;
@@ -2338,18 +2365,22 @@ function restoreBackupJSON(inputEl) {
                                 if (error) {
                                     throw new Error(`[${tbl.name}] ${error.message || error.details || error.hint || 'Gagal upsert'}`);
                                 }
+                                totalRestored += chunk.length;
                             }
                         }
 
                         await loadAllSupabaseData(false);
-                        await reconcileAllAdminBalancesInDB(false);
-                        await logAudit('RESTORE', 'SISTEM', `Restore JSON backup dari file ${file.name}`);
+                        if (typeof ensureMapsAreaLoaded === 'function') await ensureMapsAreaLoaded(true);
+                        if (typeof reconcileAllAdminBalancesInDB === 'function') {
+                            await reconcileAllAdminBalancesInDB(false);
+                        }
+                        await logAudit('RESTORE', 'SISTEM', `Restore JSON backup (${totalRestored} baris) dari file ${file.name}`);
                         renderAll();
 
                         if (restoredWithTempPin.length > 0) {
-                            showToast(`Restore selesai! User baru (${restoredWithTempPin.join(', ')}) diberi PIN sementara 1234, harap segera ubah.`);
+                            showToast(`Restore ${totalRestored} baris selesai! User baru (${restoredWithTempPin.join(', ')}) diberi PIN sementara 1234, harap segera ubah.`);
                         } else {
-                            showToast('Restore JSON selesai & seluruh saldo disinkronkan!');
+                            showToast(`Restore ${totalRestored} baris JSON selesai & seluruh saldo disinkronkan!`);
                         }
                     } catch (err) {
                         console.error('restoreBackupJSON Error:', err);

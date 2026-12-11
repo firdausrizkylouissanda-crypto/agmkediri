@@ -1617,6 +1617,7 @@ let _komisiInfoMemo = new Map();
 let _newCustCountMemo = new Map();
 let _earlyChurnMemo = new Map();
 let _komisiPaidMemo = new Map();
+let _prospekEffectiveFeeMemo = new Map();
 let _komisiConfigMemoSig = '';
 
 function clearKomisiMemoCache() {
@@ -1624,6 +1625,7 @@ function clearKomisiMemoCache() {
     _newCustCountMemo.clear();
     _earlyChurnMemo.clear();
     _komisiPaidMemo.clear();
+    _prospekEffectiveFeeMemo.clear();
     _komisiConfigMemoSig = '';
 }
 
@@ -1634,6 +1636,7 @@ function _ensureKomisiMemoFresh() {
         _newCustCountMemo.clear();
         _earlyChurnMemo.clear();
         _komisiPaidMemo.clear();
+        _prospekEffectiveFeeMemo.clear();
         _komisiConfigMemoSig = sig;
     }
 }
@@ -1877,7 +1880,7 @@ function evaluateFreelancePsbTarget(psbCount, feeFreelance, extraOpts = {}) {
             const within = psbList.slice(0, targetFreelance);
             const over = psbList.slice(targetFreelance);
             const withinFee = within.reduce((s, p) => s + Number(p.fee_marketing || 0), 0);
-            bonusOver = over.reduce((s, p) => s + computePsbOverTargetFee(p.marketing_id, p.paket_id, p.biaya_pasang || 0).totalFee, 0);
+            bonusOver = over.reduce((s, p) => s + Math.max(Number(p.fee_marketing || 0), computePsbOverTargetFee(p.marketing_id, p.paket_id, p.biaya_pasang || 0).totalFee), 0);
             total = withinFee + bonusOver;
         } else {
             const withinFee = Math.min(psb, targetFreelance) * normalUnitFee;
@@ -1976,6 +1979,46 @@ function buildKomisiBulananCardInfo(admF = 'ALL', filterFn = null) {
     return { subText, valText, cls, komisiBulanan, isFrozen: Boolean(singleInfo && singleInfo.isFrozen) };
 }
 
+function getProspekEffectiveFeeInfo(p) {
+    const baseFee = Math.max(0, Number(p?.fee_marketing || 0));
+    if (!p || !p.id || !p.marketing_id || isNoFeeRole(p.marketing_id) || p.status_fee === 'Tanpa Fee') {
+        return { fee: 0, baseFee: 0, isOverTarget: false, rank: 0, targetFreelance: 0 };
+    }
+    _ensureKomisiMemoFresh();
+    if (_prospekEffectiveFeeMemo.has(p.id)) {
+        return _prospekEffectiveFeeMemo.get(p.id);
+    }
+
+    const adm = stateIndex.admins.get(p.marketing_id) || state.admins.find(a => a.id === p.marketing_id);
+    const ym = String(getProspekInstallDateISO(p) || getCurrentPeriodCode()).slice(0, 7);
+    const cfg = getKomisiConfig();
+    const kaliTarget = Math.max(1, Number(cfg.kaliTargetFreelance ?? 3));
+    const maxTarget = Math.max(1, Number(cfg.maxTargetPsbFreelance ?? 12));
+    const komInfo = adm ? getAdminKomisiInfo(adm, ym) : { targetBaru: 1 };
+    const targetFreelance = Math.min(maxTarget, Math.max(1, Math.round(Math.max(1, Number(komInfo.targetBaru || 1)) * kaliTarget)));
+
+    const monthPsbs = (state.prospek || []).filter(item => {
+        if (item.marketing_id !== p.marketing_id || item.status_psb !== 'Terpasang') return false;
+        if (item.status_fee === 'Tanpa Fee') return false;
+        if (!hasProspekCustomerPaidOrRegistered(item)) return false;
+        if (isProspekCustomerPutus(item)) return false;
+        return String(getProspekInstallDateISO(item) || '').slice(0, 7) === ym;
+    }).sort((a, b) => {
+        const dA = getProspekInstallDateISO(a);
+        const dB = getProspekInstallDateISO(b);
+        if (dA !== dB) return dA.localeCompare(dB);
+        return String(a.created_at || a.id || '').localeCompare(String(b.created_at || b.id || ''));
+    });
+
+    const idx = monthPsbs.findIndex(item => item.id === p.id);
+    const isOverTarget = idx >= targetFreelance;
+    const overFee = isOverTarget ? computePsbOverTargetFee(p.marketing_id, p.paket_id, p.biaya_pasang || 0).totalFee : baseFee;
+    const fee = isOverTarget ? Math.max(baseFee, overFee) : baseFee;
+    const info = { fee, baseFee, isOverTarget, rank: idx >= 0 ? idx + 1 : 0, targetFreelance };
+    _prospekEffectiveFeeMemo.set(p.id, info);
+    return info;
+}
+
 function getPendingFeeAdmins(adminFilterId = 'ALL') {
     return state.admins
         .filter(a => !isNoFeeRole(a.id) && (adminFilterId === 'ALL' || a.id === adminFilterId))
@@ -1984,10 +2027,10 @@ function getPendingFeeAdmins(adminFilterId = 'ALL') {
                 p.marketing_id === adm.id &&
                 p.status_psb === 'Terpasang' &&
                 p.status_fee === 'Belum Cair' &&
-                Number(p.fee_marketing || 0) > 0 &&
-                hasProspekCustomerPaidOrRegistered(p)
+                hasProspekCustomerPaidOrRegistered(p) &&
+                getProspekEffectiveFeeInfo(p).fee > 0
             );
-            const totalFee = prospeks.reduce((s, p) => s + Number(p.fee_marketing || 0), 0);
+            const totalFee = prospeks.reduce((s, p) => s + getProspekEffectiveFeeInfo(p).fee, 0);
             return { adm, prospeks, totalFee };
         })
         .filter(item => item.totalFee > 0);
@@ -2217,8 +2260,8 @@ async function cairkanFeeAdmin(adminId) {
         p.marketing_id === adm.id &&
         p.status_psb === 'Terpasang' &&
         p.status_fee === 'Belum Cair' &&
-        Number(p.fee_marketing || 0) > 0 &&
-        hasProspekCustomerPaidOrRegistered(p)
+        hasProspekCustomerPaidOrRegistered(p) &&
+        getProspekEffectiveFeeInfo(p).fee > 0
     );
     if (!pending.length) {
         renderAll();
@@ -2226,25 +2269,26 @@ async function cairkanFeeAdmin(adminId) {
         return;
     }
 
-    const totalFee = pending.reduce((s, p) => s + Number(p.fee_marketing || 0), 0);
+    const pendingItems = pending.map(p => ({ p, feeInfo: getProspekEffectiveFeeInfo(p) }));
+    const totalFee = pendingItems.reduce((s, x) => s + x.feeInfo.fee, 0);
 
     document.getElementById('payModalTitle').textContent = `Konfirmasi Cairkan Fee PSB: ${adm.nama_lengkap}`;
     document.getElementById('payModalSub').textContent = `${pending.length} PSB Siap Cair • Total ${formatRupiah(totalFee)}`;
 
-    const rowsHtml = pending.map(p => `
+    const rowsHtml = pendingItems.map(({ p, feeInfo }) => `
         <tr class="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40">
             <td class="p-2 text-center">
-                <input type="checkbox" class="fee-psb-chk w-4 h-4 cursor-pointer" style="accent-color:#e11d48;" value="${p.id}" data-nom="${Number(p.fee_marketing || 0)}" checked onchange="recalcFeeModalTotal()">
+                <input type="checkbox" class="fee-psb-chk w-4 h-4 cursor-pointer" style="accent-color:#e11d48;" value="${p.id}" data-nom="${feeInfo.fee}" checked onchange="recalcFeeModalTotal()">
             </td>
             <td class="p-2">
-                <div class="font-bold text-amber-400">${escapeHtml(p.nama_calon || '-')}</div>
+                <div class="font-bold text-amber-400">${escapeHtml(p.nama_calon || '-')}${feeInfo.isOverTarget ? ' <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 text-[9px] font-extrabold">Over-Target</span>' : ''}</div>
                 <div class="text-[10px] text-slate-400">${escapeHtml(p.alamat || '-')}</div>
             </td>
             <td class="p-2">
                 <div class="font-semibold">${escapeHtml(getPackageLabel(p.paket_id))}</div>
                 <div class="text-[10px] text-slate-400">Pasang: ${formatDateID(getProspekInstallDateISO(p))}</div>
             </td>
-            <td class="p-2 text-right font-extrabold text-rose-500">${formatRupiah(p.fee_marketing)}</td>
+            <td class="p-2 text-right font-extrabold ${feeInfo.isOverTarget ? 'text-emerald-500' : 'text-rose-500'}">${formatRupiah(feeInfo.fee)}</td>
         </tr>
     `).join('');
 
@@ -2323,10 +2367,11 @@ async function confirmCairkanFeeAdminSelected(adminId) {
             p.marketing_id === adm.id &&
             p.status_psb === 'Terpasang' &&
             p.status_fee === 'Belum Cair' &&
-            Number(p.fee_marketing || 0) > 0 &&
-            hasProspekCustomerPaidOrRegistered(p)
+            hasProspekCustomerPaidOrRegistered(p) &&
+            getProspekEffectiveFeeInfo(p).fee > 0
         );
-        const freshTotal = freshPending.reduce((s, p) => s + Number(p.fee_marketing || 0), 0);
+        const freshEntries = freshPending.map(p => ({ p, feeInfo: getProspekEffectiveFeeInfo(p) }));
+        const freshTotal = freshEntries.reduce((s, x) => s + x.feeInfo.fee, 0);
         if (!freshPending.length || freshTotal <= 0) {
             closeModal('paymentModal');
             renderAll();
@@ -2336,7 +2381,7 @@ async function confirmCairkanFeeAdminSelected(adminId) {
 
         try {
             const trxId = genId('TRX');
-            const freshNames = freshPending.map(p => p.nama_calon).join(', ');
+            const freshNames = freshEntries.map(({ p, feeInfo }) => feeInfo.isOverTarget ? `${p.nama_calon} (Over-Target)` : p.nama_calon).join(', ');
             await dbInsert('transaksi', {
                 id: trxId,
                 tanggal: getWIBDateISO(),
@@ -2347,12 +2392,29 @@ async function confirmCairkanFeeAdminSelected(adminId) {
                 admin_id: state.user.id
             });
 
-            const pendingIds = freshPending.map(p => p.id);
-            const { error } = await supabaseClient
-                .from('prospek_psb')
-                .update({ status_fee: 'Sudah Cair', transaksi_fee_id: trxId })
-                .in('id', pendingIds);
-            if (error) throw error;
+            const normalIds = [];
+            const upgradedEntries = [];
+            freshEntries.forEach(({ p, feeInfo }) => {
+                if (feeInfo.fee !== Number(p.fee_marketing || 0)) {
+                    upgradedEntries.push({ id: p.id, fee: feeInfo.fee });
+                } else {
+                    normalIds.push(p.id);
+                }
+            });
+            if (normalIds.length > 0) {
+                const { error } = await supabaseClient
+                    .from('prospek_psb')
+                    .update({ status_fee: 'Sudah Cair', transaksi_fee_id: trxId })
+                    .in('id', normalIds);
+                if (error) throw error;
+            }
+            for (const up of upgradedEntries) {
+                await dbUpdate('prospek_psb', up.id, {
+                    fee_marketing: up.fee,
+                    status_fee: 'Sudah Cair',
+                    transaksi_fee_id: trxId
+                });
+            }
 
             const undoOps = [
                 ...freshPending.map(p => ({ action: 'upsert', table: 'prospek_psb', row: { ...p } })),

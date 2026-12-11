@@ -340,7 +340,7 @@ async function resolveShortMapsUrl(url) {
 }
 
 // ================= LAZY-LOAD MODUL APLIKASI BERAT (ON-DEMAND) =================
-const APP_ASSET_VERSION = '3.26';
+const APP_ASSET_VERSION = '3.29';
 const _appModulePromises = {};
 const _appModuleLoaded = {};
 
@@ -1297,13 +1297,16 @@ function triggerFileDownload(content, filename, mimeType) {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    // Tunda revoke agar Android WebView / browser mobile selesai membaca blob
+    setTimeout(() => {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+    }, 5000);
 }
 
 async function downloadFullBackupJSON() {
     if (typeof isRealSuper === 'function' ? !isRealSuper() : (typeof isSuper === 'function' && !isSuper())) {
         showToast('Fitur backup database hanya untuk Superadmin!', true);
-        return;
+        return false;
     }
 
     const loader = document.getElementById('loadingOverlay');
@@ -1318,18 +1321,24 @@ async function downloadFullBackupJSON() {
             })
         );
 
+        const tablesObj = Object.fromEntries(results);
+        const totalRows = Object.values(tablesObj).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0);
         const backupObj = {
             app: 'ARTHA GLOBAL MANDIRI',
+            version: 3,
             exported_at: getWIBTimestamp(),
-            note: 'Backup mencakup seluruh tabel database. File foto di bucket Supabase Storage (foto-rumah) tersimpan terpisah.',
-            tables: Object.fromEntries(results)
+            total_rows: totalRows,
+            note: 'Backup mencakup 100% seluruh 11 tabel database Supabase (tidak terpotong 14 bulan). File foto di bucket Supabase Storage (foto-rumah) tersimpan terpisah.',
+            tables: tablesObj
         };
 
         const filename = `Backup-AGM-${getWIBDateISO()}.json`;
         triggerFileDownload(JSON.stringify(backupObj, null, 2), filename, 'application/json;charset=utf-8');
-        showToast(`Backup berhasil diunduh: ${filename}`);
+        showToast(`Backup lengkap (${totalRows} baris) diunduh: ${filename}`);
+        return true;
     } catch (err) {
         showToast('Gagal membuat backup: ' + (err.message || err), true);
+        return false;
     } finally {
         if (loader && !_isWriteLocked) {
             loader.classList.add('hidden');
@@ -1576,7 +1585,7 @@ function normalizeRestoreRow(tableName, r) {
             };
         }
         case 'riwayat':
-            return {
+            return withCreatedAt({
                 id: pick('id', 'ID'),
                 waktu_wib: pick('waktu_wib', 'Waktu WIB') || '',
                 admin_id: pick('admin_id', 'Admin ID'),
@@ -1584,7 +1593,7 @@ function normalizeRestoreRow(tableName, r) {
                 jenis_aksi: pick('jenis_aksi', 'Jenis Aksi') || '',
                 tabel: pick('tabel', 'Tabel') || '',
                 keterangan: pick('keterangan', 'Keterangan') || ''
-            };
+            });
         default:
             return r;
     }

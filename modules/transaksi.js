@@ -424,9 +424,6 @@ function computeMitraPeriodSummary(adm, selectedYm = getCurrentPeriodCode()) {
     });
 
     const feeFreelance = psbList.reduce((s, p) => s + Number(p.fee_marketing || 0), 0);
-    const psbCair = psbList.filter(p => p.status_fee === 'Sudah Cair').reduce((s, p) => s + Number(p.fee_marketing || 0), 0);
-    const psbBelum = Math.max(0, feeFreelance - psbCair);
-
     const komInfo = getAdminKomisiInfo(adm, periodCode);
     const flEval = typeof evaluateFreelancePsbTarget === 'function'
         ? evaluateFreelancePsbTarget(psbList.length, feeFreelance, {
@@ -439,6 +436,15 @@ function computeMitraPeriodSummary(adm, selectedYm = getCurrentPeriodCode()) {
         : { earlyChurnCount: 0, batasBulan: 6 };
 
     const komisiPasang = flEval.komisiPasangFinal;
+    const psbCair = psbList.reduce((s, p, idx) => {
+        if (p.status_fee !== 'Sudah Cair') return s;
+        const isOver = idx >= (flEval.targetFreelance || 12);
+        const effFee = (isOver && typeof computePsbOverTargetFee === 'function')
+            ? Math.max(Number(p.fee_marketing || 0), computePsbOverTargetFee(p.marketing_id, p.paket_id, p.biaya_pasang || 0).totalFee)
+            : Number(p.fee_marketing || 0);
+        return s + effFee;
+    }, 0);
+    const psbBelum = Math.max(0, komisiPasang - psbCair);
     const komisiBulanan = Number(komInfo.totalKomisi || 0);
     const totalHasil = komisiPasang + komisiBulanan;
 
@@ -1043,7 +1049,7 @@ function openMitraRekapInvoiceModal(adminId, selectedYm = getCurrentPeriodCode()
             ${r.psbList.map((p, idx) => {
                 const isOver = idx >= (r.flEval.targetFreelance || 12);
                 const itemFee = (isOver && typeof computePsbOverTargetFee === 'function')
-                    ? computePsbOverTargetFee(p.marketing_id, p.paket_id, p.biaya_pasang || 0).totalFee
+                    ? Math.max(Number(p.fee_marketing || 0), computePsbOverTargetFee(p.marketing_id, p.paket_id, p.biaya_pasang || 0).totalFee)
                     : Number(p.fee_marketing || 0);
                 return `
                 <div class="flex justify-between gap-2">
