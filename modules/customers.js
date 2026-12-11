@@ -279,6 +279,9 @@ function renderCustomers() {
                                 <i class="${tagged ? 'fa-solid fa-check-double' : 'fa-brands fa-whatsapp'}"></i> ${tagged ? 'Ditagih' : 'Tagih'}
                             </button>`;
                         })()}
+                        <button onclick="openInvoiceSlipModal('${c.id}')" class="px-2 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 font-bold text-[10px]" title="${typeof isCustomerNewFirstBill === 'function' && isCustomerNewFirstBill(c) ? 'E-Invoice Tagihan Pertama' : 'E-Invoice Tagihan'}">
+                            <i class="fa-solid fa-file-invoice"></i> Invoice
+                        </button>
                         ${isSuper() ? `<button onclick="prosesRegistrasiGratis('${c.id}')" class="px-2 py-1 rounded-lg bg-sky-600 text-white font-bold text-[10px]" title="Registrasi Gratis">Reg</button>` : ''}
                         <button onclick="prosesBayarTagihan('${c.id}')" class="px-2 py-1 rounded-lg gold-gradient text-slate-950 font-extrabold text-[10px]">Bayar</button>
                     ` : ''}
@@ -309,6 +312,14 @@ function openCustomerQuickSheet(customerId, source = 'customers') {
             onClick: () => openPaymentModal(c.id)
         }
     ];
+    if (c.status !== 'Lunas' && c.status !== 'Putus') {
+        items.push({
+            label: (typeof isCustomerNewFirstBill === 'function' && isCustomerNewFirstBill(c)) ? 'E-Invoice Tagihan Pertama' : 'E-Invoice Tagihan',
+            icon: 'fa-solid fa-file-invoice',
+            icoBg: 'bg-blue-500/15 text-blue-400',
+            onClick: () => openInvoiceSlipModal(c.id)
+        });
+    }
     if (isSuper() && c.status !== 'Lunas' && c.status !== 'Putus') {
         items.push({
             label: 'Registrasi Gratis',
@@ -1125,6 +1136,9 @@ function openPaymentModal(customerId, yearOverride = null) {
                             <i class="${tagged ? 'fa-solid fa-check-double' : 'fa-brands fa-whatsapp'}"></i> ${tagged ? 'Ditagih' : 'Tagih'}
                         </button>`;
                     })()}
+                    <button onclick="openInvoiceSlipModal('${cust.id}', null, null, null, '${periodLabel}')" class="px-2 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 font-bold text-[10px]" title="Preview &amp; Cetak E-Invoice Tagihan">
+                        <i class="fa-solid fa-file-invoice"></i> Invoice
+                    </button>
                     ${isSuper() ? `
                         <button onclick="prosesRegistrasiGratis('${cust.id}', '${periodLabel}', ${selectedYear})" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[10px]" title="Registrasi Gratis">
                             Reg

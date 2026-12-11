@@ -1,5 +1,5 @@
-const CACHE_NAME = 'agm-pwa-v3.34';
-const ASSET_V = '3.34';
+const CACHE_NAME = 'agm-pwa-v3.35';
+const ASSET_V = '3.35';
 const STATIC_ASSETS = [
     './',
     './index.html',

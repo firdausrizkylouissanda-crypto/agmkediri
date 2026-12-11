@@ -112,8 +112,19 @@ function previewInvoiceFromSettings(mode = 'PAID') {
         const matchedPay = state.payments.find(p => stateIndex.customers?.has(p.pelanggan_id) || state.customers.some(c => c.id === p.pelanggan_id)) || state.payments[0] || null;
         const custId = matchedPay?.pelanggan_id || state.customers[0]?.id || '';
         openInvoiceSlipModal(custId, matchedPay?.id || null, 'PAID', draftCfg);
+    } else if (mode === 'BILL_NEW') {
+        const sampleCust = state.customers.find(c => {
+            if (!isCustomerNewFirstBill(c)) return false;
+            const pr = state.prospek.find(p => p.pelanggan_id === c.id);
+            return pr && pr.status_psb !== 'Follow Up' && Number(pr.biaya_pasang || 0) > 0;
+        }) || state.customers.find(c => isCustomerNewFirstBill(c))
+            || state.customers.find(c => c.status !== 'Lunas' && c.status !== 'Putus')
+            || state.customers[0] || null;
+        openInvoiceSlipModal(sampleCust?.id || '', null, 'BILL_NEW', draftCfg);
     } else {
-        const sampleCust = state.customers.find(c => c.status !== 'Lunas' && c.status !== 'Putus') || state.customers[0] || null;
+        const sampleCust = state.customers.find(c => c.status !== 'Lunas' && c.status !== 'Putus' && !isCustomerNewFirstBill(c))
+            || state.customers.find(c => c.status !== 'Lunas' && c.status !== 'Putus')
+            || state.customers[0] || null;
         openInvoiceSlipModal(sampleCust?.id || '', null, 'BILL', draftCfg);
     }
 }
@@ -1467,6 +1478,7 @@ function renderMasterTable() {
                     ` : `<span class="text-[11px] text-slate-400 font-semibold">Preview tersedia untuk mode Read-Only</span>`}
                     <div class="flex flex-wrap gap-2">
                         ${canEdit ? `<button onclick="testSendFonnteFromSettings()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow"><i class="fa-solid fa-paper-plane mr-1"></i> Tes WA</button>` : ''}
+                        <button onclick="previewInvoiceFromSettings('BILL_NEW')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold shadow"><i class="fa-solid fa-user-plus mr-1"></i> Preview Awal</button>
                         <button onclick="previewInvoiceFromSettings('BILL')" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold shadow"><i class="fa-solid fa-file-invoice mr-1"></i> Preview Tagihan</button>
                         <button onclick="previewInvoiceFromSettings('PAID')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold shadow"><i class="fa-solid fa-receipt mr-1"></i> Preview Lunas</button>
                         ${canEdit ? `<button onclick="saveWaInvoiceConfigToSupabase()" class="px-5 py-2 rounded-xl gold-gradient text-slate-950 font-extrabold shadow"><i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Pengaturan</button>` : ''}

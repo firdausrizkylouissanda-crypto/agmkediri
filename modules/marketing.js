@@ -613,6 +613,9 @@ function renderMarketing() {
                                 <i class="${tagged ? 'fa-solid fa-check-double' : 'fa-brands fa-whatsapp'}"></i> ${tagged ? 'Ditagih' : 'Tagih'}
                             </button>`;
                         })()}
+                        <button onclick="openInvoiceSlipModal('${linkedCust.id}')" class="px-2 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 font-bold text-[10px]" title="E-Invoice Tagihan Pertama">
+                            <i class="fa-solid fa-file-invoice"></i> Invoice
+                        </button>
                         ${isSuper() ? `<button onclick="prosesRegistrasiGratis('${linkedCust.id}')" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[10px]">Reg</button>` : ''}
                         <button onclick="prosesBayarTagihan('${linkedCust.id}')" class="px-2 py-1 rounded-lg gold-gradient text-slate-950 font-extrabold text-[10px]">Bayar</button>
                     ` : ''}
@@ -689,6 +692,12 @@ function openProspekQuickSheet(prospekId) {
                 onClick: () => prosesRegistrasiGratis(linkedCust.id)
             });
         }
+        items.push({
+            label: 'E-Invoice Tagihan Pertama',
+            icon: 'fa-solid fa-file-invoice',
+            icoBg: 'bg-blue-500/15 text-blue-400',
+            onClick: () => openInvoiceSlipModal(linkedCust.id)
+        });
         items.push({
             label: 'Bayar Tagihan Client Baru',
             icon: 'fa-solid fa-check',

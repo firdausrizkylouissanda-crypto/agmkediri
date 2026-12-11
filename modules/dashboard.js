@@ -744,6 +744,9 @@ function renderDashboard() {
                         </button>
                     ` : ''}
                     ${c.status !== 'Lunas' && c.status !== 'Putus' ? `
+                        <button onclick="openInvoiceSlipModal('${c.id}')" class="px-2 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 font-bold text-[10px]" title="${typeof isCustomerNewFirstBill === 'function' && isCustomerNewFirstBill(c) ? 'E-Invoice Tagihan Pertama' : 'E-Invoice Tagihan'}">
+                            <i class="fa-solid fa-file-invoice"></i> Invoice
+                        </button>
                         ${isSuper() ? `
                             <button onclick="prosesRegistrasiGratis('${c.id}')" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[10px] shadow" title="Registrasi Gratis">
                                 <i class="fa-solid fa-user-check"></i> Reg
@@ -871,6 +874,9 @@ function renderDashboardPsbMonitor(admFilter = 'ALL', provFilter = 'ALL', q = ''
                                 <i class="${tagged ? 'fa-solid fa-check-double' : 'fa-brands fa-whatsapp'}"></i> ${tagged ? 'Ditagih' : 'Tagih'}
                             </button>`;
                         })()}
+                        <button onclick="openInvoiceSlipModal('${linkedCust.id}')" class="px-2 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 font-bold text-[10px]" title="E-Invoice Tagihan Pertama">
+                            <i class="fa-solid fa-file-invoice"></i> Invoice
+                        </button>
                         ${isSuper() ? `<button onclick="prosesRegistrasiGratis('${linkedCust.id}')" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[10px]">Reg</button>` : ''}
                         <button onclick="prosesBayarTagihan('${linkedCust.id}')" class="px-2 py-1 rounded-lg gold-gradient text-slate-950 font-extrabold text-[10px]">Bayar</button>
                     ` : ''}

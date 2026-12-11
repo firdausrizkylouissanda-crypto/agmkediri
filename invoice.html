@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/tailwind.css?v=3.34">
+    <link rel="stylesheet" href="css/tailwind.css?v=3.35">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- html2canvas dimuat on-demand saat tombol Simpan Gambar (.PNG) ditekan -->
@@ -137,7 +137,7 @@
         </div>
     </div>
 
-    <script src="cores/config.js?v=3.34"></script></script></script></script></script>
+    <script src="cores/config.js?v=3.35"></script>
     <script>
         const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         let currentInvoiceFilename = 'E-Invoice-AGM';
@@ -180,6 +180,8 @@
             const params = new URLSearchParams(window.location.search);
             const payId = (params.get('pay') || '').trim();
             const custId = (params.get('bill') || '').trim();
+            const isFirstParam = params.get('first') === '1';
+            const periodParam = String(params.get('period') || '').trim().slice(0, 30);
 
             if (!payId && !custId) {
                 showError('Link E-Invoice tidak lengkap. Hubungi admin untuk meminta link yang benar.');
@@ -200,6 +202,7 @@
 
                 // Cek biaya pasang PSB dari DB untuk invoice pertama (fallback ke query param ?bp= jika RLS membatasi)
                 let resolvedBp = Number(data.biaya_pasang || 0);
+                let isFirstBill = isFirstParam;
                 if (!resolvedBp && data.customer?.id) {
                     try {
                         const { data: prospRows } = await supabaseClient
@@ -228,6 +231,7 @@
                                 if (!sorted.length || sorted[0]?.id === data.payment.id) resolvedBp = rawBp;
                             } else if (list.length === 0) {
                                 resolvedBp = rawBp;
+                                isFirstBill = true;
                             }
                         }
                     } catch (_) {
@@ -240,6 +244,8 @@
                     if (qBp > 0) resolvedBp = qBp;
                 }
                 data._resolvedBiayaPasang = resolvedBp;
+                data._isFirstBill = isFirstBill;
+                data._periodOverride = periodParam;
 
                 renderInvoice(data);
             } catch (err) {
@@ -254,7 +260,7 @@
             const pay = data.payment || null;
             const isPaid = data.mode === 'PAID' && pay;
 
-            const periodStr = isPaid ? (pay.periode_bulan || getCurrentPeriodLabelWIB()) : getCurrentPeriodLabelWIB();
+            const periodStr = isPaid ? (pay.periode_bulan || getCurrentPeriodLabelWIB()) : (data._periodOverride || getCurrentPeriodLabelWIB());
             const prefix = (cfg.invPrefix || 'INV-AGM').trim();
             const tail = String(isPaid ? pay.id : cust.id || '001').replace(/[^A-Z0-9]/gi, '').slice(-5).toUpperCase();
             const invNo = `${prefix}/${String(periodStr).replace(/\s+/g, '').toUpperCase()}/${tail}`;
@@ -323,8 +329,16 @@
                 statusBadge.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-black text-xs uppercase tracking-wide shrink-0';
                 statusBadge.textContent = (isReg && bpAmt <= 0) ? 'REGISTRASI' : 'LUNAS';
             } else {
-                const isTelat = cust.status === 'Telat Bayar';
-                docType.textContent = bpAmt > 0 ? 'E-INVOICE TAGIHAN AWAL (PSB)' : 'E-INVOICE TAGIHAN BULANAN';
+                const isTelat = cust.status === 'Telat Bayar' || cust.status === 'Nunggak';
+                const isFirstBill = Boolean(
+                    data._isFirstBill
+                    || cust.status === 'Pelanggan Baru'
+                    || bpAmt > 0
+                    || (cust.total_kali_bayar !== undefined && Number(cust.total_kali_bayar) === 0)
+                );
+                docType.textContent = bpAmt > 0
+                    ? 'E-INVOICE TAGIHAN AWAL (PSB)'
+                    : (isFirstBill ? 'E-INVOICE TAGIHAN PERTAMA' : 'E-INVOICE TAGIHAN BULANAN');
                 docType.className = isTelat
                     ? 'inline-block px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-700'
                     : 'inline-block px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800';
@@ -365,7 +379,9 @@
                 statusBadge.className = isTelat
                     ? 'px-3 py-1.5 rounded-lg bg-rose-600 text-white font-black text-xs uppercase tracking-wide shrink-0'
                     : 'px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black text-xs uppercase tracking-wide shrink-0';
-                statusBadge.textContent = (cust.status === 'Pelanggan Baru' ? 'CLIENT BARU' : (cust.status || 'BELUM BAYAR')).toUpperCase();
+                statusBadge.textContent = isTelat
+                    ? String(cust.status || 'TELAT BAYAR').toUpperCase()
+                    : (isFirstBill ? 'CLIENT BARU' : String(cust.status === 'Pelanggan Baru' ? 'CLIENT BARU' : (cust.status || 'BELUM BAYAR')).toUpperCase());
             }
 
             document.getElementById('stateLoading').classList.add('hidden');

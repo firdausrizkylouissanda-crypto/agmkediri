@@ -526,6 +526,8 @@ function buildPublicInvoiceUrl(cust, type = 'BILL', payRecord = null) {
             base.searchParams.set('bill', cust.id);
             const bpAmt = getBiayaPasangForInvoice(cust, null, false);
             if (bpAmt > 0) base.searchParams.set('bp', String(bpAmt));
+            if (type === 'BILL_NEW' || isCustomerNewFirstBill(cust)) base.searchParams.set('first', '1');
+            if (payRecord?.periode_bulan) base.searchParams.set('period', String(payRecord.periode_bulan).trim());
             return base.toString();
         }
     } catch (e) {
@@ -648,7 +650,7 @@ function buildWaMessageText(cust, type = 'BILL', payRecord = null, cfgOverride =
 
     const billInfo = getEffectiveBillInfo(cust);
     const linkedProsp = state.prospek.find(p => p.pelanggan_id === cust.id);
-    const biayaPasang = linkedProsp ? Math.max(0, Number(linkedProsp.biaya_pasang || 0)) : 0;
+    const biayaPasang = (linkedProsp && linkedProsp.status_psb !== 'Follow Up') ? Math.max(0, Number(linkedProsp.biaya_pasang || 0)) : 0;
     const nominalBulanan = billInfo.basePrice;
     const nominalAwal = nominalBulanan + biayaPasang;
 
@@ -656,7 +658,7 @@ function buildWaMessageText(cust, type = 'BILL', payRecord = null, cfgOverride =
     const nominal = (type === 'PAID' && payRecord && payRecord.nominal !== undefined)
         ? (Number(payRecord.nominal) + bpInPaid)
         : (type === 'BILL_NEW' ? nominalAwal : billInfo.effectiveBill);
-    const invoiceUrl = buildPublicInvoiceUrl(cust, type === 'PAID' ? 'PAID' : 'BILL', type === 'PAID' ? payRecord : null);
+    const invoiceUrl = buildPublicInvoiceUrl(cust, type, payRecord);
     const bulanDepanLabel = getNextMonthAfterInstallLabel(cust);
 
     let extraNote = '';
@@ -696,12 +698,14 @@ function buildWaMessageText(cust, type = 'BILL', payRecord = null, cfgOverride =
         .replaceAll('{perusahaan}', cfg.invCompany || 'ARTHA GLOBAL MANDIRI')
         .replaceAll('{rekening}', cfg.invBank || '-')
         .replaceAll('{footer}', cfg.invFooter || '')
-        .replaceAll('{no_invoice}', buildInvoiceNo(cust, type === 'PAID' ? payRecord : null, cfg))
+        .replaceAll('{no_invoice}', buildInvoiceNo(cust, payRecord, cfg))
         .replaceAll('{link_invoice}', invoiceUrl || '-');
 
-    if (!hasLinkPlaceholder && invoiceUrl && type !== 'BILL_NEW') {
+    if (!hasLinkPlaceholder && invoiceUrl) {
         text += type === 'PAID'
             ? `\n\nLihat Struk / E-Invoice:\n${invoiceUrl}`
+            : type === 'BILL_NEW'
+            ? `\n\nLihat E-Invoice Tagihan Pertama:\n${invoiceUrl}`
             : `\n\nLihat E-Invoice Tagihan:\n${invoiceUrl}`;
     }
 
@@ -770,17 +774,18 @@ async function testSendFonnteFromSettings() {
 }
 
 // ================= CETAK & PREVIEW STRUK INVOICE (IDENTIK DENGAN invoice.html) =================
-function openInvoiceSlipModal(customerId, paymentId = null, modeOverride = null, cfgOverride = null) {
+function openInvoiceSlipModal(customerId, paymentId = null, modeOverride = null, cfgOverride = null, periodOverride = null) {
     const pay = paymentId ? state.payments.find(p => p.id === paymentId) : null;
     const resolvedCustId = customerId || pay?.pelanggan_id || '';
     const cust = stateIndex.customers?.get(resolvedCustId) || state.customers.find(c => c.id === resolvedCustId) || {
         id: 'CST-DEMO', nama_ktp: 'CONTOH PELANGGAN', nomor_wa: '6281234567890', alamat: 'Kediri, Jawa Timur',
-        tanggal_penagihan: 10, status: 'Belum Bayar',
+        tanggal_penagihan: 10, status: modeOverride === 'BILL_NEW' ? 'Pelanggan Baru' : 'Belum Bayar',
         provider_id: state.providers[0]?.id || '', paket_id: state.packages[0]?.id || '', admin_id: state.user?.id || ''
     };
 
     const cfg = cfgOverride || state.settings;
-    const isPaid = modeOverride === 'BILL' ? false : (modeOverride === 'PAID' ? true : Boolean(pay));
+    const isPaid = (modeOverride === 'BILL' || modeOverride === 'BILL_NEW') ? false : (modeOverride === 'PAID' ? true : Boolean(pay));
+    const isFirstBill = !isPaid && (modeOverride === 'BILL_NEW' || (modeOverride !== 'BILL' && isCustomerNewFirstBill(cust)));
     const effectivePay = isPaid ? (pay || {
         id: 'PAY-DEMO',
         tanggal_bayar: getWIBDateISO(),
@@ -793,9 +798,10 @@ function openInvoiceSlipModal(customerId, paymentId = null, modeOverride = null,
         catatan_plus_minus: ''
     }) : null;
 
-    const invNo = buildInvoiceNo(cust, effectivePay, cfg);
-    const waType = isPaid ? 'PAID' : 'BILL';
-    const publicUrl = buildPublicInvoiceUrl(cust, waType, effectivePay);
+    const waType = isPaid ? 'PAID' : (isFirstBill ? 'BILL_NEW' : 'BILL');
+    const periodRefPay = (!isPaid && periodOverride) ? { periode_bulan: periodOverride } : effectivePay;
+    const invNo = buildInvoiceNo(cust, periodRefPay, cfg);
+    const publicUrl = buildPublicInvoiceUrl(cust, waType, periodRefPay);
     const providerName = getProviderName(cust.provider_id);
     const providerLabel = (cfg.invProviderLabel || 'Provider').trim();
 
@@ -846,14 +852,14 @@ function openInvoiceSlipModal(customerId, paymentId = null, modeOverride = null,
         statusBadgeText = (isReg && bpAmt <= 0) ? 'REGISTRASI' : 'LUNAS';
     } else {
         const bill = getEffectiveBillInfo(cust);
-        const bpAmt = getBiayaPasangForInvoice(cust, null, false);
+        const bpAmt = modeOverride === 'BILL' ? 0 : getBiayaPasangForInvoice(cust, null, false);
         const isTelat = cust.status === 'Telat Bayar' || cust.status === 'Nunggak';
-        docTypeText = bpAmt > 0 ? 'E-INVOICE TAGIHAN AWAL (PSB)' : 'E-INVOICE TAGIHAN BULANAN';
+        docTypeText = bpAmt > 0 ? 'E-INVOICE TAGIHAN AWAL (PSB)' : (isFirstBill ? 'E-INVOICE TAGIHAN PERTAMA' : 'E-INVOICE TAGIHAN BULANAN');
         docTypeCls = isTelat ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800';
         dateLabel = 'Jatuh Tempo:';
         dateVal = `Setiap Tanggal ${cust.tanggal_penagihan || 1}`;
         paketText = getPackageLabel(cust.paket_id);
-        periodeText = getCurrentPeriodLabel();
+        periodeText = periodOverride || getCurrentPeriodLabel();
         adminText = getAdminName(cust.admin_id);
 
         extraRowsHtml += `<div class="flex justify-between text-slate-600"><span>Harga Paket:</span><b>${formatRupiah(bill.basePrice)}</b></div>`;
@@ -868,7 +874,7 @@ function openInvoiceSlipModal(customerId, paymentId = null, modeOverride = null,
         totalAmtCls = isTelat ? 'text-rose-700' : 'text-amber-700';
         totalAmtVal = bill.effectiveBill + bpAmt;
         statusBadgeCls = isTelat ? 'bg-rose-600 text-white' : 'bg-amber-500 text-slate-950';
-        statusBadgeText = formatStatusLabel(cust.status || 'Belum Bayar').toUpperCase();
+        statusBadgeText = isTelat ? formatStatusLabel(cust.status).toUpperCase() : (isFirstBill ? 'CLIENT BARU' : formatStatusLabel(cust.status || 'Belum Bayar').toUpperCase());
     }
 
     const slipHtml = `
@@ -912,12 +918,12 @@ function openInvoiceSlipModal(customerId, paymentId = null, modeOverride = null,
         </div>
     `;
 
-    document.getElementById('masterModalTitle').textContent = isPaid ? 'Struk / E-Invoice Pembayaran' : 'Preview E-Invoice Tagihan';
+    document.getElementById('masterModalTitle').textContent = isPaid ? 'Struk / E-Invoice Pembayaran' : (isFirstBill ? 'E-Invoice Tagihan Pertama' : 'Preview E-Invoice Tagihan');
     document.getElementById('masterModalBody').innerHTML = `
         ${slipHtml}
         <div class="flex flex-wrap gap-2 pt-2">
             ${cust.id !== 'CST-DEMO' ? `
-                <a href="${buildWaLink(cust, waType, effectivePay, cfg)}" target="_blank" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs text-center shadow">
+                <a href="${buildWaLink(cust, waType, periodRefPay, cfg)}" ${!isPaid ? `onclick="markCustomerAsTagged('${cust.id}')"` : ''} target="_blank" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs text-center shadow">
                     <i class="fa-brands fa-whatsapp mr-1"></i> ${isPaid ? 'Kirim Bukti WA' : 'Kirim Tagihan WA'}
                 </a>
                 ${publicUrl ? `

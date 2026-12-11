@@ -185,7 +185,7 @@ const DEFAULT_WA_CONFIG = {
     invBank: 'Transfer Bank / Tunai via Admin Wilayah',
     invFooter: 'Terima kasih atas kepercayaan Anda menggunakan layanan kami.',
     invProviderLabel: 'Provider',
-    tplNewCustChat: 'Permisi Bapak/Ibu *{nama}*,\nMenginformasikan WiFi Sudah Terpasang dan Sudah Bisa di Gunakan..\nMohon untuk melakukan Aktivasi / Pembayaran Bulan Pertama..\nPeriode: *{periode}*.\nSebesar *{nominal_awal}*\nSupaya Internet Tetap Bisa di Gunakan..\n\nDan Untuk Bulan Berikutnya / {bulan_depan}\nJatuh tempo pembayaran Bulanan setiap tanggal *{tgl_tagih}*\nSebesar *{nominal_bulanan}*\n\nPembayaran dapat dilakukan via Tunai ke:\nAdmin (*{admin}*)\nAtau Transfer ke:\n*{rekening}*\n\nTerima kasih.',
+    tplNewCustChat: 'Permisi Bapak/Ibu *{nama}*,\nMenginformasikan WiFi Sudah Terpasang dan Sudah Bisa di Gunakan..\nMohon untuk melakukan Aktivasi / Pembayaran Bulan Pertama..\nPeriode: *{periode}*.\nSebesar *{nominal_awal}*\nSupaya Internet Tetap Bisa di Gunakan..\n\nDan Untuk Bulan Berikutnya / {bulan_depan}\nJatuh tempo pembayaran Bulanan setiap tanggal *{tgl_tagih}*\nSebesar *{nominal_bulanan}*\n\nLihat E-Invoice Tagihan Pertama:\n{link_invoice}\n\nPembayaran dapat dilakukan via Tunai ke:\nAdmin (*{admin}*)\nAtau Transfer ke:\n*{rekening}*\n\nTerima kasih.',
     tplBillChat: 'Permisi Bapak/Ibu *{nama}*,\nMenginformasikan tagihan WiFi *{perusahaan}*\n--------------------------------\nNo. Invoice : {no_invoice}\nProvider : {provider}\nPaket WiFi : *{paket}*\nPeriode : *{periode}*\nJatuh Tempo : Setiap Tgl *{tgl_tagih}*\nTotal Tagihan : *{nominal}*\n--------------------------------\nLihat E-Invoice Tagihan:\n{link_invoice}\n\nPembayaran dapat dilakukan via Tunai ke:\nAdmin (*{admin}*)\nAtau Transfer ke:\n*{rekening}*\n\n_{footer}_',
     tplPaidChat: '✅ *BUKTI PEMBAYARAN LUNAS* ✅\n*{perusahaan}*\n--------------------------------\nNo. Invoice : {no_invoice}\nPelanggan : *{nama}*\nAlamat : {alamat}\nProvider : {provider}\nPaket WiFi : *{paket}*\nPeriode : *{periode}*\nTotal Dibayar : *{nominal}*\nTgl Bayar : {tgl_bayar}\nAdmin : {admin}\nStatus : ✅ *LUNAS* ✅\n--------------------------------\nLihat Struk / E-Invoice:\n{link_invoice}\n\n_{footer}_'
 };
@@ -340,7 +340,7 @@ async function resolveShortMapsUrl(url) {
 }
 
 // ================= LAZY-LOAD MODUL APLIKASI BERAT (ON-DEMAND) =================
-const APP_ASSET_VERSION = '3.34';
+const APP_ASSET_VERSION = '3.35';
 const _appModulePromises = {};
 const _appModuleLoaded = {};
 
