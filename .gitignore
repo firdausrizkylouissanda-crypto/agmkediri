@@ -1,0 +1,13 @@
+# Dependencies & cache lokal (jangan di-upload ke Git)
+node_modules/
+.vercel/
+.env
+.env.*
+
+# File sistem & temporary
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.bak

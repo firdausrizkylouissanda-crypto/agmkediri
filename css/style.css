@@ -1,0 +1,1030 @@
+        /* ================= TEMA ELEGAN & KALEM (MIDNIGHT SLATE + CHAMPAGNE GOLD) ================= */
+        body {
+            font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-variant-numeric: tabular-nums;
+            -webkit-tap-highlight-color: transparent;
+            line-height: 1.48;
+            letter-spacing: 0.005em;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        /* Permukaan Mode Gelap (Obsidian-Slate kalem, nyaman di mata) */
+        html.dark body {
+            background-color: #0b111a !important;
+            color: #e2e8f0 !important;
+        }
+        html.dark .bg-slate-900 {
+            background-color: #0e1520 !important;
+        }
+        html.dark .bg-slate-800 {
+            background-color: #131c29 !important;
+        }
+        html.dark .border-slate-700,
+        html.dark .border-slate-800 {
+            border-color: #1f2c3f !important;
+        }
+        html.dark .divide-slate-700 > :not([hidden]) ~ :not([hidden]),
+        html.dark .divide-slate-800 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #1c2838 !important;
+        }
+
+        /* Permukaan Mode Terang (~85% White, teduh & nyaman tanpa silau) */
+        html:not(.dark) body {
+            background-color: #d4dae3 !important;
+            color: #1a2433 !important;
+        }
+        html:not(.dark) .bg-white {
+            background-color: #e4e8ef !important;
+            box-shadow: 0 1px 3px rgba(15, 28, 46, 0.05);
+        }
+        html:not(.dark) .bg-slate-100 {
+            background-color: #dadfe8 !important;
+        }
+        html:not(.dark) .bg-slate-200 {
+            background-color: #cbd3df !important;
+        }
+        html:not(.dark) .border-slate-200 {
+            border-color: #c4ccd9 !important;
+        }
+        html:not(.dark) .border-slate-300 {
+            border-color: #b5bfd0 !important;
+        }
+
+        /* Aksen Brand: Champagne Gold & Deep Midnight Navy */
+        .gold-gradient {
+            background: linear-gradient(135deg, #cba85c 0%, #b59247 100%) !important;
+            color: #0f172a !important;
+            box-shadow: 0 2px 8px rgba(181, 146, 71, 0.22);
+            transition: filter 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+        }
+        .gold-gradient:hover {
+            filter: brightness(1.06);
+            box-shadow: 0 3px 12px rgba(181, 146, 71, 0.32);
+        }
+        .navy-gradient {
+            background: linear-gradient(135deg, #0f1c2e 0%, #16263d 100%) !important;
+            border-color: rgba(203, 168, 92, 0.28) !important;
+            box-shadow: 0 2px 12px rgba(7, 13, 22, 0.35);
+        }
+
+        /* Navigasi bawah & modal lebih lembut dengan efek kaca tipis */
+        nav.fixed.bottom-0 {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        html.dark nav.fixed.bottom-0 {
+            background-color: rgba(15, 23, 36, 0.92) !important;
+            border-top-color: rgba(203, 168, 92, 0.22) !important;
+        }
+        html:not(.dark) nav.fixed.bottom-0 {
+            background-color: rgba(255, 255, 255, 0.94) !important;
+            border-top-color: #e2e7ef !important;
+        }
+
+        /* Input & select focus halus */
+        input:focus, select:focus, textarea:focus {
+            border-color: #c5a358 !important;
+            box-shadow: 0 0 0 2px rgba(197, 163, 88, 0.18);
+            outline: none;
+        }
+
+        /* Tombol konfirmasi & aksi: warna lebih kalem, matang, dan elegan */
+        .bg-emerald-600 { background-color: #1f7a5c !important; }
+        .bg-emerald-600:hover, .hover\:bg-emerald-500:hover, .hover\:bg-emerald-700:hover { background-color: #19664d !important; }
+
+        .bg-teal-600 { background-color: #1c7672 !important; }
+        .bg-teal-600:hover, .hover\:bg-teal-500:hover { background-color: #16625e !important; }
+
+        .bg-blue-600 { background-color: #2b5b9e !important; }
+        .bg-blue-600:hover, .hover\:bg-blue-500:hover { background-color: #234b85 !important; }
+
+        .bg-sky-600 { background-color: #246a8f !important; }
+        .bg-sky-600:hover, .hover\:bg-sky-500:hover { background-color: #1d5878 !important; }
+
+        .bg-rose-600 { background-color: #a63d51 !important; }
+        .bg-rose-600:hover, .hover\:bg-rose-500:hover { background-color: #8f3244 !important; }
+
+        .bg-purple-600 { background-color: #624799 !important; }
+        .bg-purple-600:hover, .hover\:bg-purple-500:hover { background-color: #523b82 !important; }
+
+        .bg-amber-600 { background-color: #a87b32 !important; }
+        .bg-amber-600:hover, .hover\:bg-amber-500:hover { background-color: #916929 !important; }
+
+        /* Tabel ramping, anti geser kanan-kiri & sticky header saat scroll panjang */
+        .tab-section .overflow-x-auto {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .table-fit {
+            width: 100%;
+            min-width: 0 !important;
+            table-layout: fixed;
+            border-collapse: collapse;
+        }
+        .table-fit thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 1px 0 rgba(148, 163, 184, 0.22);
+        }
+        html.dark .table-fit thead th {
+            background-color: #0e1520 !important;
+            box-shadow: 0 1px 0 #1f2c3f;
+        }
+        html:not(.dark) .table-fit thead th {
+            background-color: #dadfe8 !important;
+            box-shadow: 0 1px 0 #c4ccd9;
+        }
+        .table-fit th, .table-fit td {
+            word-wrap: break-word;
+            overflow-wrap: anywhere;
+            vertical-align: top;
+            font-variant-numeric: tabular-nums;
+        }
+        /* Tingkatkan keterbacaan teks mikro 10px di dalam tabel agar nyaman dibaca di HP/outdoor */
+        .table-fit td .text-\[10px\] {
+            font-size: 11px !important;
+            line-height: 1.35 !important;
+        }
+
+/* Perbesar 1 tingkat semua tombol aksi di tabel (termasuk Modal Riwayat Bayar) */
+        .table-fit td button,
+        .table-fit td a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            min-height: 34px;
+            min-width: 34px;
+            padding: 6px 11px !important;
+            font-size: 13px !important;
+            line-height: 1.2 !important;
+            border-radius: 0.55rem;
+            max-width: 100%;
+        }
+        .table-fit td button i,
+        .table-fit td a i {
+            font-size: 13.5px !important;
+        }
+        .table-fit td .flex {
+            flex-wrap: wrap;
+            gap: 5px !important;
+        }
+
+        /* Penyesuaian khusus layar HP / Android (<= 640px) */
+        @media (max-width: 640px) {
+            /* Header mobile ramping agar judul ARTHA GLOBAL MANDIRI tampil utuh */
+            header .header-logo {
+                width: 2.25rem !important;
+                height: 2.25rem !important;
+            }
+            header .header-brand-title {
+                font-size: 12.5px !important;
+                line-height: 1.2 !important;
+                letter-spacing: -0.01em;
+                white-space: normal !important;
+            }
+            header .header-actions {
+                gap: 4px !important;
+            }
+            header .header-actions button {
+                width: 2rem !important;
+                height: 2rem !important;
+                padding: 0 !important;
+            }
+            header #headerUserName {
+                display: none !important;
+            }
+            .table-fit th {
+                padding: 7px 4px !important;
+                font-size: 10.5px !important;
+                line-height: 1.25 !important;
+            }
+            .table-fit td {
+                padding: 7px 4px !important;
+                font-size: 12px !important;
+                line-height: 1.35 !important;
+            }
+            .table-fit td .text-sm,
+            .table-fit td .text-base {
+                font-size: 13.5px !important;
+            }
+            /* Tombol aksi di HP diperbesar 1 tingkat agar nyaman diklik jempol */
+            .table-fit td button,
+            .table-fit td a {
+                min-height: 33px;
+                min-width: 33px;
+                padding: 5.5px 9px !important;
+                font-size: 12px !important;
+            }
+            .table-fit td button i,
+            .table-fit td a i {
+                font-size: 13px !important;
+            }
+            /* Beri ruang lebih lega pada modal Riwayat Bayar di layar HP */
+            #paymentModal {
+                padding: 8px !important;
+            }
+            #paymentModalBody {
+                padding: 10px !important;
+            }
+        }
+
+        /* Tab aktif navigasi bawah */
+        .tab-active {
+            color: #cba85c !important;
+            font-weight: 700;
+            border-top: 2px solid #cba85c;
+        }
+
+        /* Penyesuaian kontras teks elegan & kalem di Mode Terang */
+        html:not(.dark) .text-yellow-400 { color: #8c6a1f !important; }
+        html:not(.dark) .text-amber-300,
+        html:not(.dark) .text-amber-400,
+        html:not(.dark) .text-amber-500 { color: #9a7026 !important; }
+        html:not(.dark) .text-emerald-400,
+        html:not(.dark) .text-emerald-500 { color: #167956 !important; }
+        html:not(.dark) .text-blue-400,
+        html:not(.dark) .text-blue-500 { color: #2457a7 !important; }
+        html:not(.dark) .text-sky-400,
+        html:not(.dark) .text-sky-500 { color: #1d6b99 !important; }
+        html:not(.dark) .text-cyan-400,
+        html:not(.dark) .text-cyan-500,
+        html:not(.dark) .text-cyan-600 { color: #186e82 !important; }
+        html:not(.dark) .text-teal-400,
+        html:not(.dark) .text-teal-500 { color: #177872 !important; }
+        html:not(.dark) .text-purple-400,
+        html:not(.dark) .text-purple-500 { color: #6445a6 !important; }
+        html:not(.dark) .text-indigo-500 { color: #444fa8 !important; }
+        html:not(.dark) .text-orange-500 { color: #b55b26 !important; }
+        html:not(.dark) .text-rose-400,
+        html:not(.dark) .text-rose-500 { color: #b0364c !important; }
+        html:not(.dark) .text-slate-400 { color: #526074 !important; }
+
+        /* Penyesuaian kontras teks lembut & tidak menyilaukan di Mode Gelap */
+        html.dark .text-slate-400 { color: #94a6bc !important; }
+        html.dark .text-yellow-400 { color: #dfbe6f !important; }
+        html.dark .text-amber-400,
+        html.dark .text-amber-500 { color: #d6b265 !important; }
+        html.dark .text-emerald-400,
+        html.dark .text-emerald-500 { color: #4eba8d !important; }
+        html.dark .text-teal-400,
+        html.dark .text-teal-500 { color: #4db8b0 !important; }
+        html.dark .text-cyan-400,
+        html.dark .text-cyan-500,
+        html.dark .text-cyan-600 { color: #5eb9cc !important; }
+        html.dark .text-blue-400,
+        html.dark .text-blue-500 { color: #6ea6e2 !important; }
+        html.dark .text-sky-400,
+        html.dark .text-sky-500 { color: #69b3db !important; }
+        html.dark .text-indigo-500 { color: #8896e8 !important; }
+        html.dark .text-purple-400,
+        html.dark .text-purple-500 { color: #a790df !important; }
+        html.dark .text-orange-500 { color: #de965b !important; }
+        html.dark .text-rose-400,
+        html.dark .text-rose-500 { color: #de7586 !important; }
+
+        /* ================= PENYEMPURNAAN RINGKAS KARTU STATISTIK, NAV, PETA & TOMBOL TABEL ================= */
+        .stat-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+        }
+        .stat-grid-3 > :nth-child(3) {
+            grid-column: span 2 / span 2;
+        }
+        @media (min-width: 640px) {
+            .stat-grid-3 {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 8px;
+            }
+            .stat-grid-3 > :nth-child(3) {
+                grid-column: span 1 / span 1;
+            }
+        }
+
+        .stat-cards-compact {
+            gap: 6px !important;
+        }
+        .stat-cards-compact > div {
+            padding: 8px 10px !important;
+            border-radius: 0.75rem !important;
+        }
+        .stat-cards-compact > div .text-base,
+        .stat-cards-compact > div .text-sm {
+            font-size: 13.5px !important;
+            line-height: 1.25 !important;
+        }
+        .stat-cards-compact > div .text-xs {
+            font-size: 11px !important;
+            line-height: 1.25 !important;
+        }
+        .stat-cards-compact > div .mt-1,
+        .stat-cards-compact > div .mt-0\.5 {
+            margin-top: 2px !important;
+        }
+
+        .table-fit td button.btn-tbl-compact {
+            min-height: 28px !important;
+            min-width: 0 !important;
+            padding: 4px 8px !important;
+            font-size: 11px !important;
+            gap: 4px !important;
+            white-space: nowrap;
+        }
+        .table-fit td button.btn-tbl-compact i {
+            font-size: 11px !important;
+        }
+
+        #bottomNavGrid .nav-btn > span:last-child {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        @media (max-width: 640px) {
+            .stat-cards-compact {
+                gap: 5px !important;
+            }
+            .stat-cards-compact > div {
+                padding: 6px 8px !important;
+                border-radius: 0.65rem !important;
+            }
+            .stat-cards-compact > div .text-\[10px\] {
+                font-size: 9.5px !important;
+                line-height: 1.2 !important;
+            }
+            .stat-cards-compact > div .text-\[11px\] {
+                font-size: 10px !important;
+                line-height: 1.2 !important;
+            }
+            .stat-cards-compact > div .text-base,
+            .stat-cards-compact > div .text-sm {
+                font-size: 12.5px !important;
+                line-height: 1.2 !important;
+            }
+            .table-fit td button.btn-tbl-compact {
+                min-height: 27px !important;
+                padding: 3.5px 7px !important;
+                font-size: 10.5px !important;
+            }
+            #mapContainer {
+                height: 360px !important;
+            }
+        }
+
+        /* ================= QUIET FINTECH UI/UX UPGRADE (SIDEBAR DESKTOP, FLOATING NAV, KPI & MOBILE CARD) ================= */
+
+        /* 1. Navigasi Bawah Mengambang (Mobile & Tablet < 1024px) */
+        @media (max-width: 1023px) {
+            body {
+                padding-bottom: 84px !important;
+            }
+            #appMainNav {
+                left: 8px !important;
+                right: 8px !important;
+                bottom: 8px !important;
+                border-radius: 16px !important;
+                border: 1px solid rgba(203, 168, 92, 0.24) !important;
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+            }
+            html.dark #appMainNav {
+                background-color: rgba(15, 23, 36, 0.96) !important;
+            }
+            html:not(.dark) #appMainNav {
+                background-color: rgba(226, 231, 239, 0.96) !important;
+                border-color: #bcc6d6 !important;
+                box-shadow: 0 6px 20px rgba(15, 28, 46, 0.14);
+            }
+            #bottomNavGrid {
+                padding: 4px !important;
+                gap: 2px;
+            }
+            #bottomNavGrid .nav-btn {
+                border-radius: 11px;
+                padding-top: 7px !important;
+                padding-bottom: 7px !important;
+                border-top: none !important;
+                transition: background-color 0.15s ease, color 0.15s ease;
+            }
+            #bottomNavGrid .nav-btn.tab-active {
+                background-color: rgba(203, 168, 92, 0.15);
+                color: #cba85c !important;
+                border-top: none !important;
+            }
+            html:not(.dark) #bottomNavGrid .nav-btn.tab-active {
+                background-color: rgba(181, 146, 71, 0.14);
+                color: #8c6a1f !important;
+            }
+        }
+
+        /* 2. Sidebar Navigasi Kiri (Desktop >= 1024px) */
+        @media (min-width: 1024px) {
+            body {
+                padding-bottom: 28px !important;
+            }
+            #appHeader,
+            #appMain {
+                margin-left: 226px !important;
+            }
+            #appHeader > div {
+                margin-left: 0 !important;
+                max-width: 80rem;
+            }
+            #appMain {
+                margin-right: auto !important;
+            }
+            #appHeader .header-logo,
+            #appHeader .header-brand-title {
+                display: none !important;
+            }
+            #appMainNav {
+                top: 0 !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                right: auto !important;
+                width: 226px !important;
+                border-top: none !important;
+                border-right: 1px solid rgba(203, 168, 92, 0.22) !important;
+                border-radius: 0 !important;
+                display: flex !important;
+                flex-direction: column !important;
+                padding: 14px 10px 16px 10px !important;
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+                overflow-y: auto;
+            }
+            html.dark #appMainNav {
+                background: linear-gradient(180deg, #0f1c2e 0%, #0b1320 100%) !important;
+            }
+            html:not(.dark) #appMainNav {
+                background: #e1e6ee !important;
+                border-right-color: #c4ccd9 !important;
+                box-shadow: 2px 0 12px rgba(15, 28, 46, 0.06);
+            }
+            #appMainNav .sidebar-brand {
+                display: flex !important;
+                align-items: center;
+                gap: 10px;
+                padding: 4px 8px 14px 8px;
+                margin-bottom: 10px;
+                border-bottom: 1px solid rgba(203, 168, 92, 0.22);
+            }
+            html:not(.dark) #appMainNav .sidebar-brand {
+                border-bottom-color: #e2e7ef;
+            }
+            #bottomNavGrid {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 4px !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: none !important;
+                width: 100% !important;
+            }
+            #bottomNavGrid .nav-btn {
+                display: flex !important;
+                flex-direction: row !important;
+                align-items: center !important;
+                justify-content: flex-start !important;
+                gap: 12px !important;
+                padding: 10px 12px !important;
+                border-radius: 11px !important;
+                border-top: none !important;
+                width: 100% !important;
+                text-align: left !important;
+                transition: background-color 0.15s ease, color 0.15s ease;
+            }
+            #bottomNavGrid .nav-btn.hidden {
+                display: none !important;
+            }
+            #bottomNavGrid .nav-btn i {
+                width: 18px;
+                text-align: center;
+                font-size: 15px !important;
+            }
+            #bottomNavGrid .nav-btn > span:last-child {
+                font-size: 13px !important;
+                font-weight: 600;
+            }
+            html.dark #bottomNavGrid .nav-btn:hover {
+                background-color: rgba(255, 255, 255, 0.05);
+            }
+            html:not(.dark) #bottomNavGrid .nav-btn:hover {
+                background-color: #f3f5f8;
+            }
+            #bottomNavGrid .nav-btn.tab-active {
+                background-color: rgba(203, 168, 92, 0.16) !important;
+                color: #dfbe6f !important;
+                box-shadow: inset 3px 0 0 #cba85c;
+                border-top: none !important;
+            }
+            html:not(.dark) #bottomNavGrid .nav-btn.tab-active {
+                background-color: rgba(181, 146, 71, 0.14) !important;
+                color: #8c6a1f !important;
+            }
+            #appMainNav .sidebar-footer {
+                display: flex !important;
+                margin-top: auto;
+                padding: 12px 8px 2px 8px;
+                border-top: 1px solid rgba(203, 168, 92, 0.18);
+                font-size: 11px;
+                color: #94a6bc;
+                align-items: center;
+                justify-content: space-between;
+            }
+            html:not(.dark) #appMainNav .sidebar-footer {
+                border-top-color: #e2e7ef;
+                color: #64748b;
+            }
+        }
+
+        /* 3. Kartu Statistik Quiet Fintech (Warna Samar Sesuai Kategori, Fokus Angka) */
+        .kpi-card {
+            position: relative;
+            border-radius: 14px !important;
+            padding: 11px 12px !important;
+            border: 1px solid #c4ccd9;
+            background-color: #e4e8ef;
+            color: #1a2433;
+            cursor: pointer;
+            transition: border-color 0.15s ease, transform 0.12s ease;
+        }
+        html.dark .kpi-card {
+            background-color: #131c29;
+            border-color: #1f2c3f;
+            color: #e2e8f0;
+        }
+        /* Warna samar tiap kartu KPI (lembut, tidak mencolok) */
+        .kpi-card.kpi-tint-emerald {
+            background-image: linear-gradient(rgba(16, 185, 129, 0.09), rgba(16, 185, 129, 0.09));
+            border-color: rgba(16, 185, 129, 0.28);
+        }
+        .kpi-card.kpi-tint-amber {
+            background-image: linear-gradient(rgba(217, 169, 71, 0.10), rgba(217, 169, 71, 0.10));
+            border-color: rgba(217, 169, 71, 0.30);
+        }
+        .kpi-card.kpi-tint-orange {
+            background-image: linear-gradient(rgba(249, 115, 22, 0.09), rgba(249, 115, 22, 0.09));
+            border-color: rgba(249, 115, 22, 0.28);
+        }
+        .kpi-card.kpi-tint-teal {
+            background-image: linear-gradient(rgba(20, 184, 166, 0.09), rgba(20, 184, 166, 0.09));
+            border-color: rgba(20, 184, 166, 0.28);
+        }
+        .kpi-card.kpi-tint-rose {
+            background-image: linear-gradient(rgba(244, 63, 94, 0.09), rgba(244, 63, 94, 0.09));
+            border-color: rgba(244, 63, 94, 0.28);
+        }
+        .kpi-card.kpi-tint-blue {
+            background-image: linear-gradient(rgba(59, 130, 246, 0.09), rgba(59, 130, 246, 0.09));
+            border-color: rgba(59, 130, 246, 0.28);
+        }
+        .kpi-card.kpi-tint-sky {
+            background-image: linear-gradient(rgba(14, 165, 233, 0.09), rgba(14, 165, 233, 0.09));
+            border-color: rgba(14, 165, 233, 0.28);
+        }
+        .kpi-card.kpi-tint-cyan {
+            background-image: linear-gradient(rgba(6, 182, 212, 0.09), rgba(6, 182, 212, 0.09));
+            border-color: rgba(6, 182, 212, 0.28);
+        }
+        .kpi-card.kpi-tint-purple {
+            background-image: linear-gradient(rgba(168, 85, 247, 0.09), rgba(168, 85, 247, 0.09));
+            border-color: rgba(168, 85, 247, 0.28);
+        }
+        .kpi-card.kpi-tint-indigo {
+            background-image: linear-gradient(rgba(99, 102, 241, 0.09), rgba(99, 102, 241, 0.09));
+            border-color: rgba(99, 102, 241, 0.28);
+        }
+        .kpi-card.kpi-tint-slate {
+            background-image: linear-gradient(rgba(148, 163, 184, 0.08), rgba(148, 163, 184, 0.08));
+            border-color: rgba(148, 163, 184, 0.26);
+        }
+        html.dark .kpi-card.kpi-tint-emerald { background-image: linear-gradient(rgba(16, 185, 129, 0.07), rgba(16, 185, 129, 0.07)); border-color: rgba(16, 185, 129, 0.22); }
+        html.dark .kpi-card.kpi-tint-amber   { background-image: linear-gradient(rgba(217, 169, 71, 0.08), rgba(217, 169, 71, 0.08)); border-color: rgba(217, 169, 71, 0.24); }
+        html.dark .kpi-card.kpi-tint-orange  { background-image: linear-gradient(rgba(249, 115, 22, 0.07), rgba(249, 115, 22, 0.07)); border-color: rgba(249, 115, 22, 0.22); }
+        html.dark .kpi-card.kpi-tint-teal    { background-image: linear-gradient(rgba(20, 184, 166, 0.07), rgba(20, 184, 166, 0.07)); border-color: rgba(20, 184, 166, 0.22); }
+        html.dark .kpi-card.kpi-tint-rose    { background-image: linear-gradient(rgba(244, 63, 94, 0.07), rgba(244, 63, 94, 0.07)); border-color: rgba(244, 63, 94, 0.22); }
+        html.dark .kpi-card.kpi-tint-blue    { background-image: linear-gradient(rgba(59, 130, 246, 0.07), rgba(59, 130, 246, 0.07)); border-color: rgba(59, 130, 246, 0.22); }
+        html.dark .kpi-card.kpi-tint-sky     { background-image: linear-gradient(rgba(14, 165, 233, 0.07), rgba(14, 165, 233, 0.07)); border-color: rgba(14, 165, 233, 0.22); }
+        html.dark .kpi-card.kpi-tint-cyan    { background-image: linear-gradient(rgba(6, 182, 212, 0.07), rgba(6, 182, 212, 0.07)); border-color: rgba(6, 182, 212, 0.22); }
+        html.dark .kpi-card.kpi-tint-purple  { background-image: linear-gradient(rgba(168, 85, 247, 0.07), rgba(168, 85, 247, 0.07)); border-color: rgba(168, 85, 247, 0.22); }
+        html.dark .kpi-card.kpi-tint-indigo  { background-image: linear-gradient(rgba(99, 102, 241, 0.07), rgba(99, 102, 241, 0.07)); border-color: rgba(99, 102, 241, 0.22); }
+        html.dark .kpi-card.kpi-tint-slate   { background-image: linear-gradient(rgba(148, 163, 184, 0.06), rgba(148, 163, 184, 0.06)); border-color: rgba(148, 163, 184, 0.20); }
+
+        /* Warna font semantik pada label & nominal kartu KPI agar tidak monoton */
+        .kpi-tint-emerald .kpi-label, .kpi-tint-emerald .kpi-val { color: #0f7651; }
+        .kpi-tint-amber   .kpi-label, .kpi-tint-amber   .kpi-val { color: #8f6418; }
+        .kpi-tint-orange  .kpi-label, .kpi-tint-orange  .kpi-val { color: #b8531b; }
+        .kpi-tint-teal    .kpi-label, .kpi-tint-teal    .kpi-val { color: #0f766e; }
+        .kpi-tint-rose    .kpi-label, .kpi-tint-rose    .kpi-val { color: #b32c45; }
+        .kpi-tint-blue    .kpi-label, .kpi-tint-blue    .kpi-val { color: #1d56a8; }
+        .kpi-tint-sky     .kpi-label, .kpi-tint-sky     .kpi-val { color: #0b6699; }
+        .kpi-tint-cyan    .kpi-label, .kpi-tint-cyan    .kpi-val { color: #0e7087; }
+        .kpi-tint-purple  .kpi-label, .kpi-tint-purple  .kpi-val { color: #673bb0; }
+        .kpi-tint-indigo  .kpi-label, .kpi-tint-indigo  .kpi-val { color: #4048b3; }
+        .kpi-tint-slate   .kpi-label, .kpi-tint-slate   .kpi-val { color: #475569; }
+
+        html.dark .kpi-tint-emerald .kpi-label, html.dark .kpi-tint-emerald .kpi-val { color: #4eba8d; }
+        html.dark .kpi-tint-amber   .kpi-label, html.dark .kpi-tint-amber   .kpi-val { color: #e5c470; }
+        html.dark .kpi-tint-orange  .kpi-label, html.dark .kpi-tint-orange  .kpi-val { color: #f09a59; }
+        html.dark .kpi-tint-teal    .kpi-label, html.dark .kpi-tint-teal    .kpi-val { color: #4db8b0; }
+        html.dark .kpi-tint-rose    .kpi-label, html.dark .kpi-tint-rose    .kpi-val { color: #eb7a8d; }
+        html.dark .kpi-tint-blue    .kpi-label, html.dark .kpi-tint-blue    .kpi-val { color: #70a9eb; }
+        html.dark .kpi-tint-sky     .kpi-label, html.dark .kpi-tint-sky     .kpi-val { color: #56b8e6; }
+        html.dark .kpi-tint-cyan    .kpi-label, html.dark .kpi-tint-cyan    .kpi-val { color: #52c4d6; }
+        html.dark .kpi-tint-purple  .kpi-label, html.dark .kpi-tint-purple  .kpi-val { color: #b599eb; }
+        html.dark .kpi-tint-indigo  .kpi-label, html.dark .kpi-tint-indigo  .kpi-val { color: #919ef0; }
+        html.dark .kpi-tint-slate   .kpi-label, html.dark .kpi-tint-slate   .kpi-val { color: #9fb0c4; }
+
+        .kpi-card .kpi-label { opacity: 0.88; }
+        .kpi-card:hover {
+            border-color: rgba(203, 168, 92, 0.55);
+        }
+        .kpi-card:active {
+            transform: scale(0.985);
+        }
+        .kpi-card.kpi-active {
+            border-color: #cba85c !important;
+            box-shadow: 0 0 0 1px rgba(203, 168, 92, 0.45);
+        }
+        .kpi-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .kpi-label-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+        .kpi-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 9999px;
+            flex-shrink: 0;
+        }
+        .kpi-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            color: #64748b;
+            line-height: 1.2;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        html.dark .kpi-label {
+            color: #94a6bc;
+        }
+        .kpi-val {
+            font-size: 15px;
+            font-weight: 800;
+            line-height: 1.25;
+            color: #0f172a;
+            margin-top: 5px;
+            font-variant-numeric: tabular-nums;
+        }
+        html.dark .kpi-val {
+            color: #f8fafc;
+        }
+        .kpi-sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            margin-top: 3px;
+            line-height: 1.25;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        html.dark .kpi-sub {
+            color: #8ea1b8;
+        }
+        .kpi-progress {
+            width: 100%;
+            height: 5px;
+            border-radius: 9999px;
+            background-color: rgba(148, 163, 184, 0.22);
+            overflow: hidden;
+            margin-top: 7px;
+        }
+        .kpi-progress-fill {
+            height: 100%;
+            border-radius: 9999px;
+            background-color: #1f9d73;
+            transition: width 0.25s ease;
+        }
+        @media (max-width: 640px) {
+            .kpi-card {
+                padding: 9px 10px !important;
+                border-radius: 12px !important;
+            }
+            .kpi-label {
+                font-size: 9.5px;
+            }
+            .kpi-val {
+                font-size: 13.5px;
+                margin-top: 3px;
+            }
+            .kpi-sub {
+                font-size: 10px;
+            }
+        }
+
+        /* 4. Chip Filter Horizontal & Action Center */
+        .chip-scroll-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding-bottom: 1px;
+        }
+        .chip-scroll-row::-webkit-scrollbar {
+            display: none;
+        }
+        .chip-scroll-row > button {
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+        .action-center-box {
+            border-radius: 14px;
+            border: 1px solid #c4ccd9;
+            background-color: #e4e8ef;
+            border-left: 3px solid #cba85c;
+        }
+        html.dark .action-center-box {
+            background-color: #131c29;
+            border-color: #1f2c3f;
+            border-left-color: #cba85c;
+        }
+
+        /* 5. Mobile Card List (Hanya aktif di < 640px — Single DOM) */
+        .m-card-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px;
+        }
+        .m-card {
+            border-radius: 13px;
+            border: 1px solid #c4ccd9;
+            background-color: #eaeef4;
+            padding: 11px 12px;
+            cursor: pointer;
+            transition: border-color 0.15s ease;
+        }
+        html.dark .m-card {
+            background-color: #0f1724;
+            border-color: #1f2c3f;
+        }
+        .m-card.m-card-arrears {
+            border-left: 3px solid #e11d48;
+        }
+        .m-card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .m-card-name {
+            font-size: 14px;
+            font-weight: 800;
+            line-height: 1.25;
+            color: #8f6418;
+        }
+        html.dark .m-card-name {
+            color: #e5c470;
+        }
+        .m-card-amt {
+            font-size: 14px;
+            font-weight: 800;
+            line-height: 1.2;
+            text-align: right;
+            white-space: nowrap;
+            color: #0f7651;
+            font-variant-numeric: tabular-nums;
+        }
+        html.dark .m-card-amt {
+            color: #4eba8d;
+        }
+        .m-card.m-card-arrears .m-card-amt {
+            color: #b32c45;
+        }
+        html.dark .m-card.m-card-arrears .m-card-amt {
+            color: #eb7a8d;
+        }
+        .m-card-meta {
+            font-size: 11.5px;
+            color: #475569;
+            margin-top: 4px;
+            line-height: 1.38;
+        }
+        html.dark .m-card-meta {
+            color: #9fb0c4;
+        }
+        .m-card-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 9px;
+            padding-top: 8px;
+            border-top: 1px solid #d0d7e3;
+        }
+        html.dark .m-card-actions {
+            border-top-color: #1c2838;
+        }
+        .m-btn-main {
+            flex: 1 1 0%;
+            min-height: 36px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .m-btn-more {
+            width: 38px;
+            height: 36px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            border: 1px solid #d5dde8;
+            background-color: #f1f5f9;
+            color: #334155;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        html.dark .m-btn-more {
+            border-color: #25354b;
+            background-color: #172334;
+            color: #cbd5e1;
+        }
+
+        /* 6. Shared Bottom Sheet Modal (#mobileActionSheet) */
+        .sheet-panel {
+            border-radius: 20px 20px 0 0;
+            width: 100%;
+            max-width: 480px;
+            padding: 10px 14px 18px 14px;
+            max-height: 82vh;
+            overflow-y: auto;
+            box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.42);
+        }
+        .sheet-handle {
+            width: 40px;
+            height: 4px;
+            border-radius: 9999px;
+            background-color: rgba(148, 163, 184, 0.45);
+            margin: 0 auto 10px auto;
+        }
+        .sheet-item {
+            width: 100%;
+            min-height: 44px;
+            padding: 9px 12px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: left;
+            transition: background-color 0.12s ease;
+        }
+        html.dark .sheet-item:hover {
+            background-color: rgba(255, 255, 255, 0.06);
+        }
+        html:not(.dark) .sheet-item:hover {
+            background-color: #f1f5f9;
+        }
+        .sheet-item-ico {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        /* 7. Segmented Pill Sub-Tab Container */
+        .segmented-bar {
+            border-radius: 14px !important;
+            padding: 5px !important;
+        }
+        .segmented-bar > button {
+            border-radius: 10px !important;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        /* 8. Notifikasi Toast Ramping, Semi-Transparan & Tidak Memblokir Klik */
+        .toast-compact {
+            top: 56px;
+            right: 10px;
+            max-width: 235px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(203, 168, 92, 0.38);
+            font-size: 11px;
+            line-height: 1.3;
+            background: rgba(15, 28, 46, 0.78);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+            pointer-events: none;
+        }
+
+        /* 9. Grid Filter Cepat Maps Tertata Rapi (2 kolom HP -> 4 kolom Tablet/Desktop) */
+        .map-quick-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+        }
+        @media (min-width: 640px) {
+            .map-quick-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 6px;
+            }
+        }
+        .map-quick-chip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            width: 100%;
+            padding: 6px 9px;
+            border-radius: 9px;
+            border: 1px solid #c4ccd9;
+            background-color: #dadfe8;
+            color: #1e293b;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.2;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        html.dark .map-quick-chip {
+            background-color: #0f1724;
+            border-color: #1f2c3f;
+            color: #cbd5e1;
+        }
+        .map-quick-chip:hover {
+            border-color: rgba(203, 168, 92, 0.55);
+        }
+        .map-quick-chip.is-active {
+            border-color: #cba85c !important;
+            background-color: rgba(203, 168, 92, 0.16) !important;
+            color: #8c6a1f !important;
+            box-shadow: inset 0 0 0 1px rgba(203, 168, 92, 0.35);
+        }
+        html.dark .map-quick-chip.is-active {
+            color: #f3d284 !important;
+        }
+        .map-quick-cnt {
+            padding: 1px 6px;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 800;
+            background-color: rgba(100, 116, 139, 0.16);
+            font-variant-numeric: tabular-nums;
+            flex-shrink: 0;
+        }
+        .map-quick-chip.is-active .map-quick-cnt {
+            background-color: rgba(203, 168, 92, 0.25);
+        }
+        .map-quick-chip.mq-blue   { color: #1d56a8; } html.dark .map-quick-chip.mq-blue   { color: #70a9eb; }
+        .map-quick-chip.mq-orange { color: #b8531b; } html.dark .map-quick-chip.mq-orange { color: #f09a59; }
+        .map-quick-chip.mq-emerald{ color: #0f7651; } html.dark .map-quick-chip.mq-emerald{ color: #4eba8d; }
+        .map-quick-chip.mq-amber  { color: #8f6418; } html.dark .map-quick-chip.mq-amber  { color: #e5c470; }
+        .map-quick-chip.mq-rose   { color: #b32c45; } html.dark .map-quick-chip.mq-rose   { color: #eb7a8d; }
+        .map-quick-chip.mq-cyan   { color: #0e7087; } html.dark .map-quick-chip.mq-cyan   { color: #52c4d6; }
+        .map-quick-chip.mq-purple { color: #673bb0; } html.dark .map-quick-chip.mq-purple { color: #b599eb; }
+        .map-quick-chip.mq-slate  { color: #475569; } html.dark .map-quick-chip.mq-slate  { color: #9fb0c4; }
+        .dash-note-box {
+            margin-top: 5px;
+            padding: 4px 8px;
+            border-radius: 8px;
+            background-color: rgba(217, 169, 71, 0.11);
+            border: 1px solid rgba(217, 169, 71, 0.26);
+            font-size: 11px;
+            line-height: 1.35;
+            color: #9a6c1d;
+            word-break: break-word;
+        }
+        html.dark .dash-note-box {
+            color: #f0cf82;
+        }

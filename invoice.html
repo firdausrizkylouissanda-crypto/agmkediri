@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Invoice - Artha Global Mandiri</title>
+    <link rel="icon" href="assets/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/tailwind.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- html2canvas dimuat on-demand saat tombol Simpan Gambar (.PNG) ditekan -->
+    <style>
+        body {
+            font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-variant-numeric: tabular-nums;
+        }
+        @media print {
+            body { background: #ffffff !important; padding: 0 !important; }
+            .no-print { display: none !important; }
+            #invoiceCaptureArea {
+                box-shadow: none !important;
+                border-width: 1px !important;
+                margin: 0 auto !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen py-5 px-3 flex flex-col items-center justify-center">
+
+    <!-- LOADING -->
+    <div id="stateLoading" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 w-full max-w-sm text-center space-y-2">
+        <i class="fa-solid fa-circle-notch fa-spin text-2xl text-amber-500"></i>
+        <div class="text-sm font-bold text-slate-700">Memuat E-Invoice...</div>
+        <div class="text-xs text-slate-400">Mohon tunggu sebentar</div>
+    </div>
+
+    <!-- ERROR -->
+    <div id="stateError" class="hidden bg-white border border-rose-200 rounded-2xl shadow-sm p-6 w-full max-w-sm text-center space-y-2.5">
+        <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">
+            <i class="fa-solid fa-file-circle-xmark"></i>
+        </div>
+        <div class="text-sm font-extrabold text-slate-800">E-Invoice Tidak Ditemukan</div>
+        <p id="errorMessage" class="text-xs text-slate-500 leading-relaxed">Link invoice tidak valid atau data sudah dihapus.</p>
+    </div>
+
+    <!-- KONTEN STRUK -->
+    <div id="stateContent" class="hidden w-full max-w-md space-y-3">
+        <div id="invoiceCaptureArea" class="bg-white text-slate-900 border-2 border-slate-800 rounded-2xl shadow-lg p-5 space-y-3 text-xs">
+            <!-- Header Perusahaan -->
+            <div class="text-center border-b-2 border-dashed border-slate-300 pb-3">
+                <img src="assets/logo.png" alt="Logo" class="h-12 mx-auto mb-1.5 object-contain" onerror="this.style.display='none'">
+                <div id="invCompany" class="font-black text-base uppercase tracking-wide text-slate-900">-</div>
+                <div id="invTagline" class="text-[11px] font-semibold text-slate-600">-</div>
+                <div id="invAddress" class="text-[11px] text-slate-500 mt-0.5">-</div>
+            </div>
+
+            <!-- Judul Dokumen -->
+            <div class="text-center">
+                <span id="invDocType" class="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-slate-100 text-slate-700">
+                    E-INVOICE
+                </span>
+            </div>
+
+            <!-- Info Pelanggan -->
+            <div class="space-y-1.5 text-xs">
+                <div class="flex justify-between gap-2">
+                    <span class="text-slate-500 shrink-0">No. Invoice:</span>
+                    <b id="invNo" class="font-mono text-right">-</b>
+                </div>
+                <div class="flex justify-between gap-2">
+                    <span id="invDateLabel" class="text-slate-500 shrink-0">Tanggal:</span>
+                    <b id="invDateVal" class="text-right">-</b>
+                </div>
+                <div class="flex justify-between gap-2">
+                    <span class="text-slate-500 shrink-0">Pelanggan:</span>
+                    <b id="invCustName" class="text-right">-</b>
+                </div>
+                <div class="flex justify-between gap-2">
+                    <span class="text-slate-500 shrink-0">Alamat:</span>
+                    <b id="invCustAddr" class="text-right max-w-[65%]">-</b>
+                </div>
+            </div>
+
+            <!-- Rincian Layanan -->
+            <div class="border-t border-b border-dashed border-slate-300 py-2.5 space-y-1.5 text-xs">
+                <div class="flex justify-between gap-2">
+                    <span id="invProviderLabel" class="text-slate-500 shrink-0">Sumber Internet : </span>
+                    <b id="invProvider" class="text-right">-</b>
+                </div>
+                <div class="flex justify-between gap-2">
+                    <span class="text-slate-500 shrink-0">Paket WiFi:</span>
+                    <b id="invPaket" class="text-right">-</b>
+                </div>
+                <div class="flex justify-between gap-2">
+                    <span class="text-slate-500 shrink-0">Periode:</span>
+                    <b id="invPeriode" class="text-amber-700 text-right">-</b>
+                </div>
+                <div class="flex justify-between gap-2">
+                    <span class="text-slate-500 shrink-0">Admin:</span>
+                    <b id="invAdmin" class="text-right">-</b>
+                </div>
+                <div id="invExtraRows" class="space-y-1 pt-1"></div>
+            </div>
+
+            <!-- Box Total & Status -->
+            <div id="invTotalBox" class="flex items-center justify-between gap-2 rounded-xl p-3 border bg-emerald-50 border-emerald-300">
+                <div>
+                    <div id="invTotalLabel" class="text-[10px] uppercase font-bold text-emerald-700">Total Dibayar</div>
+                    <div id="invTotalAmount" class="text-lg font-black text-emerald-700">Rp 0</div>
+                </div>
+                <span id="invStatusBadge" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-black text-xs uppercase tracking-wide shrink-0">
+                    LUNAS
+                </span>
+            </div>
+
+            <!-- Info Rekening & Footer -->
+            <div class="text-center text-[11px] text-slate-600 pt-1 space-y-1">
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                    <div class="text-[10px] uppercase font-bold text-slate-400">Info Pembayaran / Rekening</div>
+                    <div id="invBank" class="font-bold text-slate-800 mt-0.5">-</div>
+                </div>
+                <div id="invFooter" class="italic text-[11px] text-slate-500 pt-1">-</div>
+            </div>
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="no-print flex flex-wrap gap-2">
+            <button id="btnDownloadPng" onclick="downloadInvoicePng()" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-image"></i> Simpan Gambar (.PNG)
+            </button>
+            <button onclick="window.print()" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold text-xs shadow flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-print"></i> Cetak / PDF
+            </button>
+        </div>
+    </div>
+
+    <script src="cores/config.js"></script>
+    <script>
+        const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        let currentInvoiceFilename = 'E-Invoice-AGM';
+
+        function formatRupiah(num) {
+            return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+        }
+
+        function formatDateID(isoStr) {
+            if (!isoStr) return '-';
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return isoStr;
+            return `${String(d.getDate()).padStart(2, '0')} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        function getCurrentPeriodLabelWIB() {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Jakarta',
+                month: '2-digit', year: 'numeric'
+            }).formatToParts(new Date());
+            const m = {};
+            parts.forEach(p => m[p.type] = p.value);
+            return `${MONTHS_SHORT[Number(m.month) - 1]} ${m.year}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function showError(msg) {
+            document.getElementById('stateLoading').classList.add('hidden');
+            document.getElementById('stateContent').classList.add('hidden');
+            document.getElementById('errorMessage').textContent = msg;
+            document.getElementById('stateError').classList.remove('hidden');
+        }
+
+        async function loadPublicInvoice() {
+            const params = new URLSearchParams(window.location.search);
+            const payId = (params.get('pay') || '').trim();
+            const custId = (params.get('bill') || '').trim();
+
+            if (!payId && !custId) {
+                showError('Link E-Invoice tidak lengkap. Hubungi admin untuk meminta link yang benar.');
+                return;
+            }
+
+            try {
+                const { data, error } = await supabaseClient.rpc('agm_get_public_invoice', {
+                    p_pay_id: payId || null,
+                    p_cust_id: custId || null
+                });
+
+                if (error) throw error;
+                if (!data || !data.ok) {
+                    showError(data?.message || 'Data invoice tidak ditemukan.');
+                    return;
+                }
+
+                // Cek biaya pasang PSB dari DB untuk invoice pertama (fallback ke query param ?bp= jika RLS membatasi)
+                let resolvedBp = Number(data.biaya_pasang || 0);
+                if (!resolvedBp && data.customer?.id) {
+                    try {
+                        const { data: prospRows } = await supabaseClient
+                            .from('prospek_psb')
+                            .select('biaya_pasang, status_psb')
+                            .eq('pelanggan_id', data.customer.id)
+                            .limit(1);
+                        const prosp = (prospRows || [])[0];
+                        const rawBp = (prosp && prosp.status_psb !== 'Follow Up') ? Math.max(0, Number(prosp.biaya_pasang || 0)) : 0;
+                        if (rawBp > 0) {
+                            const { data: payRows } = await supabaseClient
+                                .from('riwayat_bayar_pelanggan')
+                                .select('id, tanggal_bayar, waktu_wib')
+                                .eq('pelanggan_id', data.customer.id);
+                            const list = Array.isArray(payRows) ? payRows : [];
+                            if (data.mode === 'PAID' && data.payment?.id) {
+                                const sorted = [...list].sort((a, b) => {
+                                    const dA = String(a.tanggal_bayar || '');
+                                    const dB = String(b.tanggal_bayar || '');
+                                    if (dA !== dB) return dA.localeCompare(dB);
+                                    const wA = String(a.waktu_wib || '');
+                                    const wB = String(b.waktu_wib || '');
+                                    if (wA !== wB) return wA.localeCompare(wB);
+                                    return String(a.id || '').localeCompare(String(b.id || ''));
+                                });
+                                if (!sorted.length || sorted[0]?.id === data.payment.id) resolvedBp = rawBp;
+                            } else if (list.length === 0) {
+                                resolvedBp = rawBp;
+                            }
+                        }
+                    } catch (_) {
+                        const qBp = Math.max(0, Number(params.get('bp') || 0));
+                        if (qBp > 0) resolvedBp = qBp;
+                    }
+                }
+                if (!resolvedBp) {
+                    const qBp = Math.max(0, Number(params.get('bp') || 0));
+                    if (qBp > 0) resolvedBp = qBp;
+                }
+                data._resolvedBiayaPasang = resolvedBp;
+
+                renderInvoice(data);
+            } catch (err) {
+                console.error('Public Invoice Error:', err);
+                showError('Gagal memuat data invoice. Pastikan koneksi internet aktif lalu muat ulang halaman.');
+            }
+        }
+
+        function renderInvoice(data) {
+            const cfg = data.settings || {};
+            const cust = data.customer || {};
+            const pay = data.payment || null;
+            const isPaid = data.mode === 'PAID' && pay;
+
+            const periodStr = isPaid ? (pay.periode_bulan || getCurrentPeriodLabelWIB()) : getCurrentPeriodLabelWIB();
+            const prefix = (cfg.invPrefix || 'INV-AGM').trim();
+            const tail = String(isPaid ? pay.id : cust.id || '001').replace(/[^A-Z0-9]/gi, '').slice(-5).toUpperCase();
+            const invNo = `${prefix}/${String(periodStr).replace(/\s+/g, '').toUpperCase()}/${tail}`;
+
+            document.title = `${isPaid ? 'Struk Lunas' : 'Tagihan WiFi'} - ${cust.nama_ktp || 'AGM'}`;
+            currentInvoiceFilename = `Invoice-${(cust.nama_ktp || 'AGM').replace(/[^A-Za-z0-9]/g, '_')}-${String(periodStr).replace(/\s+/g, '')}`;
+
+            document.getElementById('invCompany').textContent = cfg.invCompany || 'ARTHA GLOBAL MANDIRI';
+            document.getElementById('invTagline').textContent = cfg.invTagline || '';
+            document.getElementById('invAddress').textContent = cfg.invAddress || '';
+            document.getElementById('invNo').textContent = invNo;
+            document.getElementById('invCustName').textContent = cust.nama_ktp || '-';
+            document.getElementById('invCustAddr').textContent = cust.alamat || '-';
+            document.getElementById('invProviderLabel').textContent = `${(cfg.invProviderLabel || 'Provider').trim()}:`;
+            document.getElementById('invProvider').textContent = cust.provider_nama || '-';
+            document.getElementById('invPeriode').textContent = periodStr;
+            document.getElementById('invBank').textContent = cfg.invBank || '-';
+            document.getElementById('invFooter').textContent = cfg.invFooter || '';
+
+            const extraBox = document.getElementById('invExtraRows');
+            const totalBox = document.getElementById('invTotalBox');
+            const totalLabel = document.getElementById('invTotalLabel');
+            const totalAmount = document.getElementById('invTotalAmount');
+            const statusBadge = document.getElementById('invStatusBadge');
+            const docType = document.getElementById('invDocType');
+
+            const bpAmt = Math.max(0, Number(data._resolvedBiayaPasang || 0));
+
+            if (isPaid) {
+                const isReg = Number(pay.nominal || 0) === 0 || String(pay.status_setor || '').toLowerCase().includes('gratis');
+                docType.textContent = isReg ? 'BUKTI REGISTRASI PELANGGAN' : 'BUKTI PEMBAYARAN PELANGGAN';
+                docType.className = 'inline-block px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-700';
+
+                document.getElementById('invDateLabel').textContent = 'Tgl Bayar:';
+                document.getElementById('invDateVal').textContent = formatDateID(pay.tanggal_bayar);
+                document.getElementById('invPaket').textContent = pay.paket || '-';
+                const ownerName = String(cust.admin_nama || '').trim();
+                const clickerName = String(pay.nama_admin_klik_bayar || '').trim();
+                const adminDisp = (ownerName && ownerName !== '-' && clickerName && clickerName.toLowerCase() !== ownerName.toLowerCase())
+                    ? `${ownerName} (via ${clickerName})`
+                    : (ownerName && ownerName !== '-' ? ownerName : (clickerName || '-'));
+                document.getElementById('invAdmin').textContent = adminDisp;
+
+                const adj = Number(pay.nominal_plus_minus || 0);
+                const adjNote = String(pay.catatan_plus_minus || '').trim();
+                let extraHtml = '';
+                if (bpAmt > 0) {
+                    extraHtml += `<div class="flex justify-between text-slate-600"><span>${isReg ? 'Registrasi Gratis:' : 'Tagihan Paket:'}</span><b>${formatRupiah(pay.nominal || 0)}</b></div>`;
+                    extraHtml += `<div class="flex justify-between text-blue-700 font-semibold"><span>Biaya Pasang (PSB):</span><span>+${formatRupiah(bpAmt)}</span></div>`;
+                }
+                if (adj > 0) {
+                    extraHtml += `<div class="flex justify-between text-emerald-700 font-semibold"><span>Titip Bayar (+):</span><span>+${formatRupiah(adj)}</span></div>`;
+                } else if (adj < 0) {
+                    extraHtml += `<div class="flex justify-between text-rose-700 font-semibold"><span>Kurangan Bayar (-):</span><span>-${formatRupiah(Math.abs(adj))}</span></div>`;
+                }
+                if (adjNote) {
+                    extraHtml += `<div class="text-[11px] text-slate-500 italic text-right">Catatan: ${escapeHtml(adjNote)}</div>`;
+                }
+                extraBox.innerHTML = extraHtml;
+
+                totalBox.className = 'flex items-center justify-between gap-2 rounded-xl p-3 border bg-emerald-50 border-emerald-300';
+                totalLabel.className = 'text-[10px] uppercase font-bold text-emerald-700';
+                totalLabel.textContent = 'Total Dibayar';
+                totalAmount.className = 'text-lg font-black text-emerald-700';
+                totalAmount.textContent = formatRupiah(Number(pay.nominal || 0) + bpAmt);
+                statusBadge.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-black text-xs uppercase tracking-wide shrink-0';
+                statusBadge.textContent = (isReg && bpAmt <= 0) ? 'REGISTRASI' : 'LUNAS';
+            } else {
+                const isTelat = cust.status === 'Telat Bayar';
+                docType.textContent = bpAmt > 0 ? 'E-INVOICE TAGIHAN AWAL (PSB)' : 'E-INVOICE TAGIHAN BULANAN';
+                docType.className = isTelat
+                    ? 'inline-block px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-700'
+                    : 'inline-block px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800';
+
+                document.getElementById('invDateLabel').textContent = 'Jatuh Tempo:';
+                document.getElementById('invDateVal').textContent = `Setiap Tanggal ${cust.tanggal_penagihan || 1}`;
+                document.getElementById('invPaket').textContent = cust.paket_label || '-';
+                document.getElementById('invAdmin').textContent = cust.admin_nama || '-';
+
+                const basePrice = Number(cust.base_price || 0);
+                const carry = Number(cust.carry_over || 0);
+                const carryNote = String(cust.carry_note || '').trim();
+                let extraHtml = `<div class="flex justify-between text-slate-600"><span>Harga Paket:</span><b>${formatRupiah(basePrice)}</b></div>`;
+                if (bpAmt > 0) {
+                    extraHtml += `<div class="flex justify-between text-blue-700 font-semibold"><span>Biaya Pasang (PSB):</span><span>+${formatRupiah(bpAmt)}</span></div>`;
+                }
+                if (carry > 0) {
+                    extraHtml += `<div class="flex justify-between text-emerald-700 font-semibold"><span>Potongan Titip Bayar:</span><span>-${formatRupiah(carry)}</span></div>`;
+                } else if (carry < 0) {
+                    extraHtml += `<div class="flex justify-between text-rose-700 font-semibold"><span>Tambahan Kurangan Bayar:</span><span>+${formatRupiah(Math.abs(carry))}</span></div>`;
+                }
+                if (carryNote) {
+                    extraHtml += `<div class="text-[11px] text-slate-500 italic text-right">Catatan: ${escapeHtml(carryNote)}</div>`;
+                }
+                extraBox.innerHTML = extraHtml;
+
+                totalBox.className = isTelat
+                    ? 'flex items-center justify-between gap-2 rounded-xl p-3 border bg-rose-50 border-rose-300'
+                    : 'flex items-center justify-between gap-2 rounded-xl p-3 border bg-amber-50 border-amber-300';
+                totalLabel.className = isTelat
+                    ? 'text-[10px] uppercase font-bold text-rose-700'
+                    : 'text-[10px] uppercase font-bold text-amber-700';
+                totalLabel.textContent = 'Total Tagihan';
+                totalAmount.className = isTelat
+                    ? 'text-lg font-black text-rose-700'
+                    : 'text-lg font-black text-amber-700';
+                totalAmount.textContent = formatRupiah(Number(cust.effective_bill ?? basePrice) + bpAmt);
+                statusBadge.className = isTelat
+                    ? 'px-3 py-1.5 rounded-lg bg-rose-600 text-white font-black text-xs uppercase tracking-wide shrink-0'
+                    : 'px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black text-xs uppercase tracking-wide shrink-0';
+                statusBadge.textContent = (cust.status === 'Pelanggan Baru' ? 'CLIENT BARU' : (cust.status || 'BELUM BAYAR')).toUpperCase();
+            }
+
+            document.getElementById('stateLoading').classList.add('hidden');
+            document.getElementById('stateContent').classList.remove('hidden');
+        }
+
+        let _html2canvasPromise = null;
+        function ensureHtml2CanvasLoaded() {
+            if (typeof html2canvas !== 'undefined') return Promise.resolve(true);
+            if (_html2canvasPromise) return _html2canvasPromise;
+            _html2canvasPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+                s.async = true;
+                s.onload = () => resolve(true);
+                s.onerror = () => { _html2canvasPromise = null; reject(new Error('Gagal memuat html2canvas')); };
+                document.head.appendChild(s);
+            });
+            return _html2canvasPromise;
+        }
+
+        async function downloadInvoicePng() {
+            const box = document.getElementById('invoiceCaptureArea');
+            const btn = document.getElementById('btnDownloadPng');
+            if (!box) {
+                window.print();
+                return;
+            }
+            const prevHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyiapkan...';
+            try {
+                await ensureHtml2CanvasLoaded();
+                if (typeof html2canvas === 'undefined') {
+                    window.print();
+                    return;
+                }
+                const canvas = await html2canvas(box, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    useCORS: true
+                });
+                const link = document.createElement('a');
+                link.download = `${currentInvoiceFilename}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } catch (e) {
+                console.error('PNG Export Error:', e);
+                window.print();
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = prevHtml;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadPublicInvoice);
+    </script>
+</body>
+</html>

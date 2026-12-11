@@ -1,0 +1,19 @@
+{
+  "name": "ARTHA GLOBAL MANDIRI - Billing & Pembukuan",
+  "short_name": "AGM Billing",
+  "description": "Aplikasi Billing WiFi, Penagihan, Maps Area, Mitra PSB & Pembukuan.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#132743",
+  "icons": [
+    {
+      "src": "assets/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
