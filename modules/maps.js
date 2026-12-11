@@ -277,8 +277,6 @@ function resetMapFilters() {
     const p = document.getElementById('mapProvFilter');
     const st = document.getElementById('mapStatusFilter');
     const l = document.getElementById('mapLayerFilter');
-    const sd = document.getElementById('mapSearchDesktop');
-    if (sd) sd.value = '';
     if (s) s.value = '';
     if (a) a.value = 'ALL';
     if (p) p.value = 'ALL';

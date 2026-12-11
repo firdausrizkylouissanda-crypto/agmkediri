@@ -26,11 +26,6 @@ function isCurrentMonthDateISO(isoDateStr) {
     return String(isoDateStr).slice(0, 7) === getCurrentYearMonthWIB();
 }
 
-function isPaymentSettledCurrentMonth(pay) {
-    if (!pay) return false;
-    return isPaymentSettledStatus(pay.status_setor) && isCurrentMonthDateISO(pay.tanggal_bayar);
-}
-
 function resolvePaymentHolderAdminId(pay) {
     if (!pay) return null;
     const trx = pay.transaksi_id
@@ -429,13 +424,6 @@ function isMonthPaidForCustomer(customerId, year, monthIdx) {
         const pb = String(p.periode_bulan || '').toLowerCase().trim();
         return pb === `${mShort} ${year}` || pb === `${mFull} ${year}`;
     });
-}
-
-function isPeriodAlreadyPaid(customerId, periodeLabel) {
-    const target = String(periodeLabel || '').toLowerCase().trim();
-    return getCustomerPayments(customerId).some(p =>
-        String(p.periode_bulan || '').toLowerCase().trim() === target
-    );
 }
 
 function getUnpaidMonthsUpTo(cust, targetYear, targetMonthIdx) {

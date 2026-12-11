@@ -238,7 +238,6 @@
         }
 
         /* Penyesuaian kontras teks elegan & kalem di Mode Terang */
-        html:not(.dark) .text-yellow-400 { color: #8c6a1f !important; }
         html:not(.dark) .text-amber-300,
         html:not(.dark) .text-amber-400,
         html:not(.dark) .text-amber-500 { color: #9a7026 !important; }
@@ -255,7 +254,6 @@
         html:not(.dark) .text-teal-500 { color: #177872 !important; }
         html:not(.dark) .text-purple-400,
         html:not(.dark) .text-purple-500 { color: #6445a6 !important; }
-        html:not(.dark) .text-indigo-500 { color: #444fa8 !important; }
         html:not(.dark) .text-orange-500 { color: #b55b26 !important; }
         html:not(.dark) .text-rose-400,
         html:not(.dark) .text-rose-500 { color: #b0364c !important; }
@@ -263,7 +261,6 @@
 
         /* Penyesuaian kontras teks lembut & tidak menyilaukan di Mode Gelap */
         html.dark .text-slate-400 { color: #94a6bc !important; }
-        html.dark .text-yellow-400 { color: #dfbe6f !important; }
         html.dark .text-amber-400,
         html.dark .text-amber-500 { color: #d6b265 !important; }
         html.dark .text-emerald-400,
@@ -277,7 +274,6 @@
         html.dark .text-blue-500 { color: #6ea6e2 !important; }
         html.dark .text-sky-400,
         html.dark .text-sky-500 { color: #69b3db !important; }
-        html.dark .text-indigo-500 { color: #8896e8 !important; }
         html.dark .text-purple-400,
         html.dark .text-purple-500 { color: #a790df !important; }
         html.dark .text-orange-500 { color: #de965b !important; }

@@ -400,7 +400,6 @@ function resetDashFilters() {
     if (!isCollector()) setV('dashAdminFilter', 'ALL');
     setV('dashProvFilter', 'ALL');
     setV('dashSearch', '');
-    setV('dashSearchDesktop', '');
     setV('dashStatusFilter', 'UNPAID');
     setV('dashDayFrom', '');
     setV('dashDayTo', '');
@@ -518,8 +517,6 @@ function renderDashboard() {
     }
 
     // Satukan seluruh tombol konfirmasi Dashboard (Setoran Admin, Komisi Provider, Fee PSB & Komisi Bulanan) dalam 1 div + toggle tutup/buka
-    const oldPayoutBar = document.getElementById('dashAdminPayoutBar');
-    if (oldPayoutBar) oldPayoutBar.remove();
     renderAdminPayoutBar('dashAdminSetorBar', 'dashStatsSection', admFilter, {
         includeSetor: true,
         collapseKey: 'panel_dashConfirm'

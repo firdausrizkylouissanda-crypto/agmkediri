@@ -2,20 +2,8 @@
 // MODUL PELANGGAN, CRUD, FOTO RUMAH & RIWAYAT BAYAR 12 BULAN (modules/customers.js)
 // ============================================================
 
-function syncCustCardsCollapseFromUser() {
-    if (typeof _applyStatPanelUI === 'function' && typeof getUserTogglePref === 'function') {
-        _applyStatPanelUI('customerSummaryCards', getUserTogglePref('stat_customerSummaryCards', false));
-    }
-}
-
-function toggleCustCardsCollapse() {
-    if (typeof toggleStatCardsPanel === 'function') {
-        toggleStatCardsPanel('customerSummaryCards');
-    }
-}
-
 function resetCustFilters() {
-    ['custSearch', 'custSearchDesktop', 'custDayFrom', 'custDayTo', 'custInstallDayFrom', 'custInstallDayTo', 'custInstallFrom', 'custInstallTo'].forEach(id => {
+    ['custSearch', 'custDayFrom', 'custDayTo', 'custInstallDayFrom', 'custInstallDayTo', 'custInstallFrom', 'custInstallTo'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = '';
     });
     ['custProvFilter', 'custPkgFilter', 'custStatusFilter'].forEach(id => {

@@ -8,7 +8,7 @@ function _getPkgKomisiPsbSafe(pkgId) {
 }
 
 function resetMktFilters() {
-    ['mktSearch', 'mktSearchDesktop', 'mktDateFrom', 'mktDateTo'].forEach(id => {
+    ['mktSearch', 'mktDateFrom', 'mktDateTo'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = '';
     });
     const provEl = document.getElementById('mktProvFilter');
@@ -26,12 +26,6 @@ function isNoFeeRole(adminId) {
     const adm = stateIndex.admins.get(adminId) || state.admins.find(a => a.id === adminId);
     const role = adm?.role || (adminId === state.user?.id ? state.user?.role : '');
     return role === 'superadmin' || role === 'admin_kantor' || role === 'admin_utama';
-}
-
-function isAdminWilayahRole(adminId) {
-    if (!adminId) return false;
-    const adm = stateIndex.admins.get(adminId) || state.admins.find(a => a.id === adminId);
-    return adm?.role === 'admin';
 }
 
 function getKomisiConfig() {
@@ -2034,22 +2028,6 @@ function getPendingFeeAdmins(adminFilterId = 'ALL') {
             return { adm, prospeks, totalFee };
         })
         .filter(item => item.totalFee > 0);
-}
-
-function getPendingKomisiAdmins(adminFilterId = 'ALL') {
-    const periodCode = getCurrentPeriodCode();
-    return state.admins
-        .filter(a => !isNoFeeRole(a.id) && (adminFilterId === 'ALL' || a.id === adminFilterId))
-        .map(adm => ({ adm, ...getAdminKomisiInfo(adm, periodCode) }))
-        .filter(item => item.sisaKomisi > 0);
-}
-
-function getFrozenKomisiAdmins(adminFilterId = 'ALL') {
-    const periodCode = getCurrentPeriodCode();
-    return state.admins
-        .filter(a => !isNoFeeRole(a.id) && (adminFilterId === 'ALL' || a.id === adminFilterId))
-        .map(adm => ({ adm, ...getAdminKomisiInfo(adm, periodCode) }))
-        .filter(item => item.isFrozen && item.sisaKomisi <= 0);
 }
 
 function toggleAdminConfirmBar(collapseKey, containerId) {

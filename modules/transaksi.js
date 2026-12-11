@@ -113,7 +113,7 @@ function jumpToUnsettledPayments(ym = '') {
 }
 
 function resetTrxFilters() {
-    ['trxSearch', 'trxSearchDesktop', 'trxDateFrom', 'trxDateTo'].forEach(id => {
+    ['trxSearch', 'trxDateFrom', 'trxDateTo'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = '';
     });
     const aEl = document.getElementById('trxAdminFilter');
@@ -1161,9 +1161,9 @@ function openMitraRekapInvoiceModal(adminId, selectedYm = getCurrentPeriodCode()
     openModal('masterModal');
 }
 
-// ================= SUB-TAB 2: RIWAYAT SETOR KANTOR ADMIN & E-INVOICE SETOR =================
+// ================= SUB-TAB 2: RIWAYAT SETOR KANTOR ADMIN =================
 function resetSetorHistoryFilters() {
-    ['setorSearch', 'setorSearchDesktop', 'setorDateFrom', 'setorDateTo'].forEach(id => {
+    ['setorSearch', 'setorDateFrom', 'setorDateTo'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = '';
     });
     const tEl = document.getElementById('setorTypeFilter');
@@ -1409,98 +1409,6 @@ function renderSetorHistory() {
     }).join('') + (typeof buildLoadMoreRowHTML === 'function' ? buildLoadMoreRowHTML('trx_setor', list.length, visibleList.length, 4, 'renderSetorHistory') : '');
 }
 
-function openSetorInvoiceModal(trxId) {
-    const trx = stateIndex.transactions?.get(trxId) || state.transactions.find(t => t.id === trxId);
-    if (!trx) {
-        showToast('Data setoran tidak ditemukan.', true);
-        return;
-    }
-
-    const cfg = state.settings || DEFAULT_WA_CONFIG;
-    const adm = stateIndex.admins.get(trx.admin_id) || state.admins.find(a => a.id === trx.admin_id) || null;
-    const admName = adm?.nama_lengkap || getAdminName(trx.admin_id);
-    const admWilayah = adm?.wilayah || '-';
-    const isAuto = String(trx.id || '').startsWith('TRX-SK-');
-    const legacyMatchMap = buildLegacySetorMatchMap();
-    const info = getSetorCustomerSummary(trx, null, legacyMatchMap);
-    const tail = String(trx.id || '001').replace(/[^A-Z0-9]/gi, '').slice(-6).toUpperCase();
-    const tglCompact = String(trx.tanggal || getWIBDateISO()).replace(/-/g, '');
-    const noBukti = `SETOR/${tglCompact}/${tail}`;
-
-    const waText = [
-        `✅ *BUKTI KONFIRMASI SETOR KANTOR* ✅`,
-        `*${cfg.invCompany || 'ARTHA GLOBAL MANDIRI'}*`,
-        `--------------------------------`,
-        `No. Bukti : ${noBukti}`,
-        `Tanggal : ${formatDateID(trx.tanggal)}`,
-        `Admin : *${admName}* (${admWilayah})`,
-        `Tipe : ${isAuto ? 'Setor Otomatis (Superadmin)' : 'Konfirmasi Setor Kantor'}`,
-        `Total Disetor : *${formatRupiah(trx.nominal)}*`,
-        `Keterangan : ${info.baseKet}`,
-        ...(info.namesText ? [`Atas Nama : ${info.namesText}`] : []),
-        `Status : ✅ *TERKONFIRMASI* ✅`,
-        `--------------------------------`,
-        `_${cfg.invFooter || 'Terima kasih.'}_`
-    ].join('\n');
-
-    const waHref = adm?.nomor_wa
-        ? `https://wa.me/${cleanPhone62(adm.nomor_wa)}?text=${encodeURIComponent(waText)}`
-        : '';
-
-    const slipHtml = `
-        <div id="printableInvoiceBox" class="bg-white text-slate-900 border-2 border-slate-800 rounded-xl p-4 space-y-2.5 text-xs font-sans">
-            <div class="text-center border-b-2 border-dashed border-slate-300 pb-2.5">
-                <img src="assets/logo.png" alt="Logo" class="h-10 mx-auto mb-1 object-contain" onerror="this.style.display='none'">
-                <div class="font-black text-sm uppercase tracking-wide">${escapeHtml(cfg.invCompany || 'ARTHA GLOBAL MANDIRI')}</div>
-                <div class="text-[11px] font-semibold text-slate-600">${escapeHtml(cfg.invTagline || '')}</div>
-                <div class="text-[10px] text-slate-500">${escapeHtml(cfg.invAddress || '')}</div>
-            </div>
-            <div class="text-center">
-                <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-700">
-                    E-INVOICE BUKTI SETOR KANTOR
-                </span>
-            </div>
-            <div class="space-y-1 text-[11px]">
-                <div class="flex justify-between gap-2"><span class="text-slate-500">No. Bukti:</span><b class="font-mono text-right">${escapeHtml(noBukti)}</b></div>
-                <div class="flex justify-between gap-2"><span class="text-slate-500">Tgl Konfirmasi:</span><b class="text-right">${formatDateID(trx.tanggal)}</b></div>
-                <div class="flex justify-between gap-2"><span class="text-slate-500">Admin Penyetor:</span><b class="text-right">${escapeHtml(admName)}</b></div>
-                <div class="flex justify-between gap-2"><span class="text-slate-500">Wilayah:</span><b class="text-right">${escapeHtml(admWilayah)}</b></div>
-            </div>
-            <div class="border-t border-b border-dashed border-slate-300 py-2 space-y-1 text-[11px]">
-                <div class="flex justify-between gap-2"><span class="text-slate-500">Tipe Setor:</span><b class="text-right">${isAuto ? 'Otomatis Klik Superadmin' : 'Konfirmasi Setor Kantor'}</b></div>
-                <div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">Keterangan:</span><b class="text-right max-w-[65%]">${escapeHtml(info.baseKet)}</b></div>
-                ${info.namesText ? `<div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">Atas Nama:</span><b class="text-right max-w-[65%] text-sky-700">${escapeHtml(info.namesText)}</b></div>` : ''}
-            </div>
-            <div class="flex items-center justify-between border rounded-lg p-2.5 bg-emerald-50 border-emerald-300">
-                <div>
-                    <div class="text-[10px] uppercase font-bold text-emerald-700">Total Setoran Diterima</div>
-                    <div class="text-base font-black text-emerald-700">${formatRupiah(trx.nominal)}</div>
-                </div>
-                <span class="px-2.5 py-1 rounded font-black text-xs uppercase bg-emerald-600 text-white">TERKONFIRMASI</span>
-            </div>
-            <div class="text-center text-[10px] text-slate-600 pt-1">
-                <div class="italic text-slate-500">${escapeHtml(cfg.invFooter || 'Dokumen bukti setoran resmi kantor.')}</div>
-            </div>
-        </div>
-    `;
-
-    document.getElementById('masterModalTitle').textContent = 'E-Invoice Bukti Setor Kantor';
-    document.getElementById('masterModalBody').innerHTML = `
-        ${slipHtml}
-        <div class="flex flex-wrap gap-2 pt-2">
-            ${waHref ? `
-                <a href="${waHref}" target="_blank" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs text-center shadow">
-                    <i class="fa-brands fa-whatsapp mr-1"></i> Kirim WA Admin
-                </a>
-            ` : ''}
-            <button onclick="printInvoiceBox()" class="flex-1 py-2.5 px-3 rounded-xl gold-gradient text-slate-950 font-extrabold text-xs shadow">
-                <i class="fa-solid fa-print mr-1"></i> Cetak / PDF
-            </button>
-        </div>
-    `;
-    openModal('masterModal');
-}
-
 // ================= SUB-TAB 3: RIWAYAT PEMBAYARAN PELANGGAN TERPUSAT =================
 function toggleRbQuickStatus(statusVal) {
     const stEl = document.getElementById('rbStatusFilter');
@@ -1512,7 +1420,7 @@ function toggleRbQuickStatus(statusVal) {
 }
 
 function resetRiwayatBayarFilters() {
-    ['rbSearch', 'rbSearchDesktop', 'rbDateFrom', 'rbDateTo'].forEach(id => {
+    ['rbSearch', 'rbDateFrom', 'rbDateTo'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = '';
     });
     ['rbStatusFilter', 'rbPeriodFilter'].forEach(id => {

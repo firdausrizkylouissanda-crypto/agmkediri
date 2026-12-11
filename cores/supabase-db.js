@@ -340,7 +340,7 @@ async function resolveShortMapsUrl(url) {
 }
 
 // ================= LAZY-LOAD MODUL APLIKASI BERAT (ON-DEMAND) =================
-const APP_ASSET_VERSION = '3.31';
+const APP_ASSET_VERSION = '3.32';
 const _appModulePromises = {};
 const _appModuleLoaded = {};
 
@@ -1347,61 +1347,6 @@ async function downloadFullBackupJSON() {
     }
 }
 
-async function downloadTableCSV(tableName) {
-    if (typeof isRealSuper === 'function' ? !isRealSuper() : (typeof isSuper === 'function' && !isSuper())) {
-        showToast('Fitur export CSV hanya untuk Superadmin!', true);
-        return;
-    }
-
-    const loader = document.getElementById('loadingOverlay');
-    if (loader) { loader.classList.remove('hidden'); loader.classList.add('flex'); }
-    try {
-        const meta = BACKUP_TABLES.find(t => t.name === tableName);
-        const pkCol = meta ? meta.pk : 'id';
-        const { data, error } = await fetchAllRows(tableName, [{ col: pkCol, asc: true }]);
-        if (error) throw error;
-        if (!data || data.length === 0) {
-            showToast(`Tabel "${tableName}" masih kosong.`, true);
-            return;
-        }
-
-        // Buang kolom sensitif (PIN) saat export CSV user_admin
-        const hiddenCols = tableName === 'user_admin' ? new Set(['pin']) : new Set();
-        const headers = Object.keys(data[0]).filter(h => !hiddenCols.has(h));
-        const phoneCols = new Set(['nomor_wa', 'kontak_wa']);
-
-        const escapeCsv = (val, colName) => {
-            if (val === null || val === undefined) return '""';
-            let raw = val;
-            if (tableName === 'pengaturan_aplikasi' && colName === 'nilai' && raw && typeof raw === 'object' && raw.waToken) {
-                raw = { ...raw, waToken: '***MASKED***' };
-            }
-            const str = typeof raw === 'object' ? JSON.stringify(raw) : String(raw);
-            // Cegah Excel mengubah nomor WA panjang jadi notasi ilmiah (6.28E+12)
-            if (phoneCols.has(colName) && /^\d{9,}$/.test(str.trim())) {
-                return `="${str.trim()}"`;
-            }
-            return `"${str.replace(/"/g, '""')}"`;
-        };
-
-        const lines = [
-            headers.join(','),
-            ...data.map(row => headers.map(h => escapeCsv(row[h], h)).join(','))
-        ];
-
-        const filename = `AGM-${tableName}-${getWIBDateISO()}.csv`;
-        triggerFileDownload('\uFEFF' + lines.join('\r\n'), filename, 'text/csv;charset=utf-8');
-        showToast(`File Excel CSV diunduh: ${filename}`);
-    } catch (err) {
-        showToast('Gagal export CSV: ' + (err.message || err), true);
-    } finally {
-        if (loader && !_isWriteLocked) {
-            loader.classList.add('hidden');
-            loader.classList.remove('flex');
-        }
-    }
-}
-
 function parseIndoDateToISO(val) {
     if (!val) return null;
     const s = String(val).trim();
@@ -1597,84 +1542,6 @@ function normalizeRestoreRow(tableName, r) {
         default:
             return r;
     }
-}
-
-function handleRestoreBackupFile(inputId) {
-    if (typeof isSuper === 'function' && !isSuper()) {
-        showToast('Fitur restore database hanya untuk Superadmin!', true);
-        return;
-    }
-
-    const fileInput = document.getElementById(inputId);
-    const file = fileInput?.files?.[0];
-    if (!file) {
-        showToast('Pilih file backup .json terlebih dahulu!', true);
-        return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-        try {
-            const parsed = JSON.parse(reader.result);
-            const tablesData = parsed.tables || parsed;
-            if (!tablesData || typeof tablesData !== 'object') {
-                throw new Error('Format file JSON tidak dikenali.');
-            }
-
-            const tableKeyMap = {};
-            Object.keys(tablesData).forEach(k => {
-                tableKeyMap[k.toLowerCase()] = tablesData[k];
-            });
-
-            askConfirm(
-                'Konfirmasi Restore Database',
-                `Pulihkan data dari file "${file.name}" ke Supabase? Data dengan ID yang sama akan diperbarui, data yang terhapus akan dikembalikan, dan saldo admin akan direkonsiliasi otomatis.`,
-                async () => {
-                    try {
-                        const CHUNK_SIZE = 300;
-                        let totalRestored = 0;
-
-                        for (const t of BACKUP_TABLES) {
-                            const rawRows = tableKeyMap[t.name.toLowerCase()];
-                            if (Array.isArray(rawRows) && rawRows.length > 0) {
-                                const uniqueMap = new Map();
-                                rawRows.forEach(r => {
-                                    const normalized = normalizeRestoreRow(t.name, r);
-                                    const pkVal = normalized[t.pk];
-                                    if (pkVal) uniqueMap.set(pkVal, normalized);
-                                });
-
-                                const cleanRows = Array.from(uniqueMap.values());
-                                // Batching per 300 baris agar anti-timeout pada data ribuan baris
-                                for (let i = 0; i < cleanRows.length; i += CHUNK_SIZE) {
-                                    const batch = cleanRows.slice(i, i + CHUNK_SIZE);
-                                    const { error } = await supabaseClient
-                                        .from(t.name)
-                                        .upsert(batch, { onConflict: t.pk });
-                                    if (error) throw new Error(`Tabel ${t.name} (baris ${i + 1}): ${error.message}`);
-                                    totalRestored += batch.length;
-                                }
-                            }
-                        }
-
-                        fileInput.value = '';
-                        await loadAllSupabaseData(false);
-                        if (typeof reconcileAllAdminBalancesInDB === 'function') {
-                            await reconcileAllAdminBalancesInDB(false);
-                        }
-                        if (typeof renderAll === 'function') renderAll();
-                        showToast(`Restore sukses! ${totalRestored} baris data dipulihkan & saldo disinkronkan.`);
-                    } catch (err) {
-                        console.error('Restore Error:', err);
-                        showToast('Gagal restore: ' + (err.message || err), true);
-                    }
-                }
-            );
-        } catch (err) {
-            showToast('File JSON tidak valid: ' + err.message, true);
-        }
-    };
-    reader.readAsText(file);
 }
 
 // ================= HELPER LOOKUP (MAP O(1)) =================

@@ -1086,10 +1086,6 @@ async function undoActionById(entryId = null) {
     );
 }
 
-function undoLastAction() {
-    return undoActionById(null);
-}
-
 async function clearAllHistory() {
     if (!isRealSuper()) {
         showToast('Fitur bersihkan riwayat hanya untuk Superadmin utama!', true);
@@ -2197,54 +2193,15 @@ async function downloadBackupJSON() {
         showToast('Fitur backup database hanya untuk Superadmin!', true);
         return;
     }
-    const markBackupTime = () => {
-        try { localStorage.setItem('AGM_LAST_BACKUP_AT', getWIBTimestamp()); } catch (e) {}
-        if (activeMasterSub === 'backup') renderMasterTable();
-    };
-    if (typeof downloadFullBackupJSON === 'function') {
-        const ok = await downloadFullBackupJSON();
-        if (ok) markBackupTime();
+    if (typeof downloadFullBackupJSON !== 'function') {
+        showToast('Modul backup database belum siap. Muat ulang halaman lalu coba lagi.', true);
         return;
     }
-
-    if (typeof isMapsAreaLoaded === 'function' && !isMapsAreaLoaded() && typeof ensureMapsAreaLoaded === 'function') {
-        await ensureMapsAreaLoaded();
+    const ok = await downloadFullBackupJSON();
+    if (ok) {
+        try { localStorage.setItem('AGM_LAST_BACKUP_AT', getWIBTimestamp()); } catch (e) {}
+        if (activeMasterSub === 'backup') renderMasterTable();
     }
-    const cleanArr = (arr) => (Array.isArray(arr) ? arr.map(sanitizeBackupRow) : []);
-
-    const payload = {
-        app: 'AGM_BILLING_BACKUP',
-        version: 3,
-        exported_at: new Date().toISOString(),
-        exported_by: state.user?.nama_lengkap || 'Superadmin',
-        tables: {
-            provider: cleanArr(state.providers),
-            paket: cleanArr(state.packages),
-            user_admin: cleanArr(state.admins),
-            kategori_transaksi: cleanArr(state.categories),
-            pelanggan: cleanArr(state.customers),
-            transaksi: cleanArr(state.transactions),
-            riwayat_bayar_pelanggan: cleanArr(state.payments),
-            prospek_psb: cleanArr(state.prospek),
-            maps_area: cleanArr(state.mapsArea),
-            pengaturan_aplikasi: [
-                { kunci: 'WA_INVOICE_CONFIG', nilai: state.settings || DEFAULT_WA_CONFIG, updated_at: new Date().toISOString() },
-                { kunci: 'KOMISI_CONFIG', nilai: getKomisiConfig(), updated_at: new Date().toISOString() }
-            ]
-        }
-    };
-
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `AGM-Backup-${getWIBDateISO()}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 5000);
-    markBackupTime();
-    showToast('File Backup JSON berhasil diunduh!');
 }
 
 function restoreBackupJSON(inputEl) {
