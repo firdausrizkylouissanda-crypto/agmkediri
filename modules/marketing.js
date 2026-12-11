@@ -927,6 +927,7 @@ async function openProspekModal(editId = null, skipSync = false) {
         if (titleEl) titleEl.textContent = 'Edit Prospek Pasang Baru (PSB)';
         if (btnEl) btnEl.textContent = 'Simpan Perubahan';
         setV('pId', p.id);
+        setV('pFromLeadId', '');
         if (mktSel) mktSel.value = p.marketing_id || state.user.id;
         setV('pNama', p.nama_calon || '');
         setV('pWa', p.nomor_wa || '');
@@ -974,6 +975,7 @@ async function openProspekModal(editId = null, skipSync = false) {
         if (titleEl) titleEl.textContent = 'Input Prospek Pasang Baru (PSB)';
         if (btnEl) btnEl.textContent = 'Kirim Order PSB';
         setV('pId', '');
+        setV('pFromLeadId', '');
         if (isSuper() && mktSel) mktSel.value = state.user.id;
         setV('pNama', '');
         setV('pWa', '');
@@ -995,6 +997,7 @@ async function openProspekModal(editId = null, skipSync = false) {
 
 async function saveProspek() {
     const editId = (document.getElementById('pId')?.value || '').trim();
+    const fromLeadId = (document.getElementById('pFromLeadId')?.value || '').trim();
     const nama = toUpperText((document.getElementById('pNama')?.value || '').trim());
     const waVal = (document.getElementById('pWa')?.value || '').trim();
     if (!nama) { showToast('Nama calon pelanggan wajib diisi!', true); return; }
@@ -1002,6 +1005,21 @@ async function saveProspek() {
     const marketingId = isSuper()
         ? (document.getElementById('pMarketingId')?.value || state.user.id)
         : state.user.id;
+
+    if (!editId && waVal) {
+        const waNorm = cleanPhone62(waVal);
+        const activeOtherPsb = waNorm
+            ? (state.prospek || []).find(x =>
+                ['Prospek', 'Pending', 'Terpasang'].includes(x.status_psb) &&
+                x.marketing_id !== marketingId &&
+                cleanPhone62(x.nomor_wa) === waNorm
+            )
+            : null;
+        if (activeOtherPsb && !isSuper()) {
+            showToast(`Nomor WA ini sudah lebih dulu masuk Prospek PSB oleh ${getAdminName(activeOtherPsb.marketing_id)}!`, true);
+            return;
+        }
+    }
 
     calcAutoFeeMarketing();
 
@@ -1207,11 +1225,23 @@ async function saveProspek() {
 
                 await dbInsert('prospek_psb', payload);
 
+                if (state._crmTablesReady !== false && (fromLeadId || waVal)) {
+                    try {
+                        await supabaseClient.rpc('agm_claim_crm_lead_to_psb', {
+                            p_lead_id: fromLeadId || null,
+                            p_prospek_id: newId,
+                            p_nomor_wa: waVal
+                        });
+                    } catch (claimErr) {
+                        console.warn('agm_claim_crm_lead_to_psb skipped:', claimErr);
+                    }
+                }
+
                 await logAudit('PSB', 'PROSPEK_PSB', `Input PSB ${nama} (Sales: ${getAdminName(marketingId)}, Biaya Pasang: ${formatRupiah(biayaPasang)})`, {
                     ops: [{ action: 'delete', table: 'prospek_psb', id: newId }]
                 });
                 closeModal('prospekModal', true);
-                await reloadSupabaseTables(['prospek_psb']);
+                await reloadSupabaseTables(state._crmTablesReady !== false ? ['prospek_psb', 'crm_leads'] : ['prospek_psb']);
                 renderAll();
                 showToast(biayaPasang > 0
                     ? 'Order PSB dikirim! Biaya Pasang akan masuk Pembukuan saat klik Reg / Bayar pertama kali.'

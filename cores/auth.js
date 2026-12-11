@@ -650,6 +650,7 @@ function applyRoleUI() {
     setDisp('dashAdminFilter', isCollector() ? 'none' : 'inline-block');
     setDisp('custAdminFilter', isCollector() ? 'none' : 'inline-block');
     setDisp('mktAdminFilter', (isMarketing() || isCollector()) ? 'none' : 'inline-block');
+    setDisp('crmAdminFilter', (isMarketing() || isCollector()) ? 'none' : 'inline-block');
     setDisp('trxAdminFilter', isCollector() ? 'none' : 'inline-block');
     setDisp('setorAdminFilter', isCollector() ? 'none' : 'inline-block');
     setDisp('rbAdminFilter', isCollector() ? 'none' : 'inline-block');
@@ -659,7 +660,7 @@ function applyRoleUI() {
         gajiBtnLbl.textContent = canViewAllExecutive() ? 'Komisi & Fee' : 'Jerih Payah';
     }
 
-    ['btnExportDash', 'btnExportCust', 'btnExportMkt', 'btnExportTrx', 'btnExportGaji', 'btnExportSetor', 'btnExportRb', 'btnExportMaster', 'btnExportMaps'].forEach(id => {
+    ['btnExportDash', 'btnExportCust', 'btnExportMkt', 'btnExportCrm', 'btnExportTrx', 'btnExportGaji', 'btnExportSetor', 'btnExportRb', 'btnExportMaster', 'btnExportMaps'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         if (isSuper()) el.classList.remove('hidden');
@@ -697,7 +698,10 @@ function switchTab(tab) {
     if (tab === 'dashboard') renderDashboard();
     else if (tab === 'pelanggan') renderCustomers();
     else if (tab === 'maps' && typeof initMapsArea === 'function') initMapsArea();
-    else if (tab === 'marketing') renderMarketing();
+    else if (tab === 'marketing') {
+        if (typeof activeMktSub !== 'undefined' && activeMktSub === 'crm' && typeof renderCrmLeads === 'function') renderCrmLeads();
+        else renderMarketing();
+    }
     else if (tab === 'transaksi') renderTransaksi();
     else if (tab === 'master') renderMaster();
 }
@@ -734,7 +738,12 @@ function updateNavBadges() {
         }
         return false;
     }).length;
-    setBadge('badge-nav-marketing', psbQueueCount);
+    const newLeadCount = (state.crmLeads || []).filter(l => {
+        if (isCollector() && l.admin_id !== uid) return false;
+        return l.status_lead === 'Lead Baru';
+    }).length;
+    setBadge('badgeMktSubCrm', newLeadCount);
+    setBadge('badge-nav-marketing', psbQueueCount + newLeadCount);
 }
 
 function renderAll() {
@@ -746,7 +755,10 @@ function renderAll() {
         if (typeof populateMapFilters === 'function') populateMapFilters();
         renderMapLayers();
     }
-    else if (activeTab === 'marketing') renderMarketing();
+    else if (activeTab === 'marketing') {
+        if (typeof activeMktSub !== 'undefined' && activeMktSub === 'crm' && typeof renderCrmLeads === 'function') renderCrmLeads();
+        else renderMarketing();
+    }
     else if (activeTab === 'transaksi') renderTransaksi();
     else if (activeTab === 'master') renderMaster();
 }
@@ -773,6 +785,7 @@ function populateFilters() {
     setSelectOptions('custPkgFilter', pkgOpts);
     setSelectOptions('mktProvFilter', provOpts);
     setSelectOptions('mktAdminFilter', allUserOpts);
+    setSelectOptions('crmAdminFilter', allUserOpts);
     setSelectOptions('trxAdminFilter', allUserOpts);
     setSelectOptions('setorAdminFilter', admOpts);
     setSelectOptions('rbAdminFilter', admOpts);

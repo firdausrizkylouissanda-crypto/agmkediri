@@ -63,10 +63,10 @@ function switchMasterSub(sub) {
 
 function resetMasterFilters() {
     if (!canViewAllExecutive()) return;
-    ['mSearchAdmin', 'mSearchPkg', 'mSearchProv', 'mSearchCat', 'mSearchHist'].forEach(id => {
+    ['mSearchAdmin', 'mSearchPkg', 'mSearchProv', 'mSearchCat', 'mSearchHist', 'mSearchCover'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = '';
     });
-    ['mRoleAdmin', 'mProvPkg', 'mTypeCat', 'mTypeHist'].forEach(id => {
+    ['mRoleAdmin', 'mProvPkg', 'mTypeCat', 'mTypeHist', 'mKecCover', 'mProvCover', 'mStatusCover'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = 'ALL';
     });
     if (typeof resetTableLimit === 'function') resetTableLimit('master_riwayat');
@@ -674,12 +674,21 @@ function renderMaster() {
     if (!state.user || !canViewAllExecutive()) return;
 
     const catBtn = document.getElementById('mBtn-categories');
+    let coverBtn = document.getElementById('mBtn-coverareas');
     let komisiBtn = document.getElementById('mBtn-komisi');
     let riwayatBtn = document.getElementById('mBtn-riwayat');
     let waBtn = document.getElementById('mBtn-wainvoice');
     let backupBtn = document.getElementById('mBtn-backup');
 
     if (catBtn && canViewAllExecutive()) {
+        if (!coverBtn) {
+            coverBtn = document.createElement('button');
+            coverBtn.id = 'mBtn-coverareas';
+            coverBtn.className = 'master-btn py-2 px-3 rounded-lg';
+            coverBtn.setAttribute('onclick', "switchMasterSub('coverareas')");
+            coverBtn.innerHTML = '<i class="fa-solid fa-map-marked-alt mr-1"></i>Cover Area';
+            catBtn.parentElement.appendChild(coverBtn);
+        }
         if (!komisiBtn) {
             komisiBtn = document.createElement('button');
             komisiBtn.id = 'mBtn-komisi';
@@ -770,6 +779,25 @@ function renderMaster() {
                     <option value="Pengeluaran">Pengeluaran</option>
                 </select>
                 <input id="mSearchCat" oninput="debounceCall('master', renderMasterTable)" placeholder="Cari nama kategori..." class="${inputCls} w-36">${resetBtnHtml}`;
+        } else if (activeMasterSub === 'coverareas') {
+            const kecList = Array.from(new Set((state.coverAreas || []).map(a => String(a.kecamatan || '').trim()).filter(Boolean)))
+                .sort((a, b) => a.localeCompare(b, 'id'));
+            filterBar.innerHTML = `
+                <select id="mKecCover" onchange="renderMasterTable()" class="${selectCls}">
+                    <option value="ALL">Semua Kecamatan</option>
+                    ${kecList.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('')}
+                </select>
+                <select id="mProvCover" onchange="renderMasterTable()" class="${selectCls}">
+                    <option value="ALL">Semua Provider</option>
+                    ${state.providers.map(p => `<option value="${p.id}">${escapeHtml(p.nama_provider)}</option>`).join('')}
+                </select>
+                <select id="mStatusCover" onchange="renderMasterTable()" class="${selectCls}">
+                    <option value="ALL">Semua Status</option>
+                    <option value="Aktif">Aktif</option>
+                    <option value="Segera Hadir">Segera Hadir</option>
+                    <option value="Nonaktif">Nonaktif</option>
+                </select>
+                <input id="mSearchCover" oninput="debounceCall('master', renderMasterTable)" placeholder="Cari desa / kecamatan..." class="${inputCls} w-40">${resetBtnHtml}`;
         } else if (activeMasterSub === 'riwayat') {
             const jenisList = Array.from(new Set((state.history || []).map(h => h.jenis_aksi).filter(Boolean))).sort();
             filterBar.innerHTML = `
@@ -790,6 +818,23 @@ function renderMaster() {
                 provEl.innerHTML = '<option value="ALL">Semua Provider</option>' +
                     state.providers.map(p => `<option value="${p.id}">${escapeHtml(p.nama_provider)}</option>`).join('');
                 if ([...provEl.options].some(o => o.value === prev)) provEl.value = prev;
+            }
+        } else if (activeMasterSub === 'coverareas') {
+            const kecEl = document.getElementById('mKecCover');
+            if (kecEl) {
+                const prev = kecEl.value || 'ALL';
+                const kecList = Array.from(new Set((state.coverAreas || []).map(a => String(a.kecamatan || '').trim()).filter(Boolean)))
+                    .sort((a, b) => a.localeCompare(b, 'id'));
+                kecEl.innerHTML = '<option value="ALL">Semua Kecamatan</option>' +
+                    kecList.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+                if ([...kecEl.options].some(o => o.value === prev)) kecEl.value = prev;
+            }
+            const pcEl = document.getElementById('mProvCover');
+            if (pcEl) {
+                const prev = pcEl.value || 'ALL';
+                pcEl.innerHTML = '<option value="ALL">Semua Provider</option>' +
+                    state.providers.map(p => `<option value="${p.id}">${escapeHtml(p.nama_provider)}</option>`).join('');
+                if ([...pcEl.options].some(o => o.value === prev)) pcEl.value = prev;
             }
         } else if (activeMasterSub === 'riwayat') {
             const histEl = document.getElementById('mTypeHist');
@@ -1596,10 +1641,16 @@ function renderMasterTable() {
                         </td>
                         <td class="p-2.5 text-center">${canEditRow ? `
                             <div class="flex justify-center gap-1">
+                                <button onclick="copyAdminCekLink('${a.id}')" class="p-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400" title="Salin Link Cek Jangkauan"><i class="fa-solid fa-link"></i></button>
                                 <button onclick="openMasterItemModal('admins','${a.id}')" class="p-1.5 rounded-lg bg-amber-500/15 text-amber-500" title="Edit User"><i class="fa-solid fa-pen"></i></button>
                                 ${a.id !== state.user.id ? `<button onclick="deleteMasterItem('admins','${a.id}')" class="p-1.5 rounded-lg bg-rose-500/15 text-rose-500" title="Hapus User"><i class="fa-solid fa-trash"></i></button>` : ''}
                             </div>
-                        ` : `<span class="text-[10px] text-slate-400">${canEdit ? 'Dilindungi' : 'Read-Only'}</span>`}</td>
+                        ` : `
+                            <div class="flex justify-center items-center gap-1">
+                                <button onclick="copyAdminCekLink('${a.id}')" class="p-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400" title="Salin Link Cek Jangkauan"><i class="fa-solid fa-link"></i></button>
+                                <span class="text-[10px] text-slate-400">${canEdit ? 'Dilindungi' : 'Read-Only'}</span>
+                            </div>
+                        `}</td>
                     </tr>`;
                 }).join('') || `<tr><td colspan="4" class="p-6 text-center text-slate-400">Tidak ada data user/agen.</td></tr>`}</tbody>
             </table>`;
@@ -1753,6 +1804,90 @@ function renderMasterTable() {
             </table>`;
         return;
     }
+
+    if (activeMasterSub === 'coverareas') {
+        title.textContent = canEdit ? 'Master Cover Area Jangkauan (Desa/Kecamatan per Provider)' : 'Master Cover Area Jangkauan (Read-Only)';
+        if (state._crmTablesReady === false) {
+            filteredExportData.master = [];
+            box.innerHTML = `<div class="p-5 text-xs text-amber-600 dark:text-amber-300 font-semibold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Tabel <b>cover_area_wilayah</b> belum dibuat di Supabase. Jalankan script <code>sql/crm_cover_area_setup.sql</code> terlebih dahulu.</div>`;
+            return;
+        }
+        const kecF = document.getElementById('mKecCover')?.value || 'ALL';
+        const provF = document.getElementById('mProvCover')?.value || 'ALL';
+        const stF = document.getElementById('mStatusCover')?.value || 'ALL';
+        const q = (document.getElementById('mSearchCover')?.value || '').toLowerCase().trim();
+
+        const list = (state.coverAreas || []).filter(a => {
+            if (kecF !== 'ALL' && String(a.kecamatan || '') !== kecF) return false;
+            if (stF !== 'ALL' && String(a.status || 'Aktif') !== stF) return false;
+            const pmap = Array.isArray(a.provider_paket_map) ? a.provider_paket_map : [];
+            if (provF !== 'ALL' && !pmap.some(m => m.provider_id === provF)) return false;
+            if (q) {
+                const hay = `${a.kabupaten || ''} ${a.kecamatan || ''} ${a.desa || ''} ${a.catatan || ''}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+        filteredExportData.master = list;
+
+        const leadCountByArea = new Map();
+        (state.crmLeads || []).forEach(l => {
+            if (l.cover_area_id) leadCountByArea.set(l.cover_area_id, (leadCountByArea.get(l.cover_area_id) || 0) + 1);
+        });
+
+        box.innerHTML = `
+            <table class="table-fit text-left text-xs">
+                <thead class="bg-slate-100 dark:bg-slate-800 uppercase font-bold text-[10px]">
+                    <tr>
+                        <th class="p-2.5 w-[26%]">Kecamatan &amp; Desa</th>
+                        <th class="p-2.5 w-[38%]">Provider &amp; Paket Tercover</th>
+                        <th class="p-2.5 w-[20%]">Status &amp; Lead</th>
+                        <th class="p-2.5 w-[16%] text-center">${canEdit ? 'Aksi' : 'Status'}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">${list.map(a => {
+                    const pmap = Array.isArray(a.provider_paket_map) ? a.provider_paket_map : [];
+                    const provHtml = pmap.length ? pmap.map(m => {
+                        const pName = getProviderName(m.provider_id);
+                        const allPkgs = state.packages.filter(pk => pk.provider_id === m.provider_id);
+                        const selectedCnt = m.all_packages !== false
+                            ? allPkgs.length
+                            : (Array.isArray(m.paket_ids) ? m.paket_ids.length : 0);
+                        const pkgText = m.all_packages !== false ? `Semua (${selectedCnt})` : `${selectedCnt} Paket`;
+                        return `<span class="inline-block px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 text-[10px] font-bold mr-1 mb-1">${escapeHtml(pName)} • ${escapeHtml(pkgText)}</span>`;
+                    }).join('') : '<span class="text-[10px] text-slate-400">Belum ada provider dipilih</span>';
+
+                    const st = a.status || 'Aktif';
+                    const stCls = st === 'Aktif'
+                        ? 'bg-emerald-500/15 text-emerald-500'
+                        : st === 'Segera Hadir'
+                        ? 'bg-amber-500/15 text-amber-500'
+                        : 'bg-slate-500/15 text-slate-400';
+                    const leadCnt = leadCountByArea.get(a.id) || 0;
+
+                    return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                        <td class="p-2.5">
+                            <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(a.desa || '-')}</div>
+                            <div class="text-[11px] text-amber-500 font-semibold">Kec. ${escapeHtml(a.kecamatan || '-')}</div>
+                            <div class="text-[10px] text-slate-400">${escapeHtml(a.kabupaten || 'Kediri')}</div>
+                        </td>
+                        <td class="p-2.5">${provHtml}${a.catatan ? `<div class="text-[10px] text-slate-400 italic mt-0.5">${escapeHtml(a.catatan)}</div>` : ''}</td>
+                        <td class="p-2.5">
+                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold ${stCls}">${escapeHtml(st)}</span>
+                            <div class="text-[10px] text-slate-400 mt-1">${leadCnt} Cek Jangkauan</div>
+                        </td>
+                        <td class="p-2.5 text-center">${canEdit ? `
+                            <div class="flex justify-center gap-1">
+                                <button onclick="openMasterItemModal('coverareas','${a.id}')" class="p-1.5 rounded-lg bg-amber-500/15 text-amber-500" title="Edit Cover Area"><i class="fa-solid fa-pen"></i></button>
+                                <button onclick="deleteMasterItem('coverareas','${a.id}')" class="p-1.5 rounded-lg bg-rose-500/15 text-rose-500" title="Hapus Cover Area"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        ` : `<span class="text-[10px] text-slate-400">Read-Only</span>`}</td>
+                    </tr>`;
+                }).join('') || `<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada data Cover Area. Klik "+ Tambah" untuk menambahkan kecamatan &amp; desa tercover.</td></tr>`}</tbody>
+            </table>`;
+        return;
+    }
 }
 
 // ================= CRUD MODAL MASTER DATA (KHUSUS SUPERADMIN) =================
@@ -1770,7 +1905,7 @@ async function openMasterItemModal(subType = null, editId = null) {
             return;
         }
     }
-    if (!['admins', 'packages', 'providers', 'categories'].includes(type)) return;
+    if (!['admins', 'packages', 'providers', 'categories', 'coverareas'].includes(type)) return;
 
     if (editId) {
         if (!(await syncBeforeWrite())) return;
@@ -1932,7 +2067,105 @@ async function openMasterItemModal(subType = null, editId = null) {
                 </div>
             </div>`;
         openModal('masterModal');
+        return;
     }
+
+    if (type === 'coverareas') {
+        if (state._crmTablesReady === false) {
+            showToast('Jalankan dulu sql/crm_cover_area_setup.sql di Supabase SQL Editor.', true);
+            return;
+        }
+        const item = editId ? (stateIndex.coverAreas?.get(editId) || (state.coverAreas || []).find(a => a.id === editId)) : null;
+        if (editId && !item) { renderMasterTable(); showToast('Data cover area sudah dihapus.', true); return; }
+
+        const existingMap = new Map((Array.isArray(item?.provider_paket_map) ? item.provider_paket_map : []).map(m => [m.provider_id, m]));
+        const provChecklistHtml = state.providers.length ? state.providers.map(pr => {
+            const entry = existingMap.get(pr.id) || null;
+            const isChecked = Boolean(entry);
+            const allPkgsChecked = !entry || entry.all_packages !== false;
+            const chosenIds = new Set(Array.isArray(entry?.paket_ids) ? entry.paket_ids : []);
+            const provPkgs = state.packages.filter(pk => pk.provider_id === pr.id);
+            return `
+            <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2">
+                <label class="flex items-center justify-between gap-2 cursor-pointer">
+                    <span class="inline-flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+                        <input type="checkbox" class="mCovProvChk rounded" data-prov-id="${pr.id}" ${isChecked ? 'checked' : ''} onchange="toggleCoverProvBox('${pr.id}', this.checked)">
+                        <span><i class="fa-solid fa-tower-broadcast text-amber-500 mr-1"></i>${escapeHtml(pr.nama_provider)}</span>
+                    </span>
+                    <span class="text-[10px] text-slate-400">${provPkgs.length} Paket</span>
+                </label>
+                <div id="mCovProvBox-${pr.id}" class="${isChecked ? '' : 'hidden'} pl-5 space-y-1.5 border-t border-slate-200 dark:border-slate-800 pt-2">
+                    <label class="inline-flex items-center gap-1.5 font-bold text-emerald-500 cursor-pointer">
+                        <input type="checkbox" class="mCovAllPkgChk rounded" data-prov-id="${pr.id}" ${allPkgsChecked ? 'checked' : ''} onchange="toggleCoverAllPkg('${pr.id}', this.checked)">
+                        <span>Semua Paket ${escapeHtml(pr.nama_provider)}</span>
+                    </label>
+                    <div id="mCovPkgList-${pr.id}" class="${allPkgsChecked ? 'hidden' : ''} grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                        ${provPkgs.length ? provPkgs.map(pk => `
+                            <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] cursor-pointer">
+                                <input type="checkbox" class="mCovPkgChk rounded" data-prov-id="${pr.id}" value="${pk.id}" ${chosenIds.has(pk.id) ? 'checked' : ''}>
+                                <span class="truncate"><b>${escapeHtml(pk.nama_paket)}</b> (${formatRupiah(pk.harga)})</span>
+                            </label>
+                        `).join('') : '<span class="text-[10px] text-slate-400">Belum ada paket untuk provider ini.</span>'}
+                    </div>
+                </div>
+            </div>`;
+        }).join('') : '<div class="text-slate-400 text-xs">Belum ada data Provider di Master Provider.</div>';
+
+        titleEl.textContent = item ? 'Edit Cover Area Jangkauan' : 'Tambah Cover Area Jangkauan';
+        bodyEl.innerHTML = `
+            <div class="space-y-2.5 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Kabupaten / Kota</label>
+                        <input id="mCovKab" value="${escapeHtml(item?.kabupaten || 'Kediri')}" oninput="applyInputCase(this, 'title')" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Kecamatan *</label>
+                        <input id="mCovKec" value="${escapeHtml(item?.kecamatan || '')}" oninput="applyInputCase(this, 'title')" placeholder="Mis: Pare" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Desa / Kelurahan * ${item ? '' : '<span class="text-amber-500 font-normal">(Bisa ketik banyak desa sekaligus dipisah koma)</span>'}</label>
+                    ${item
+                        ? `<input id="mCovDesa" value="${escapeHtml(item.desa || '')}" oninput="applyInputCase(this, 'title')" placeholder="Mis: Tulungrejo" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold">`
+                        : `<textarea id="mCovDesa" rows="2" placeholder="Mis: Tulungrejo, Pelem, Bendo, Darungan" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold"></textarea>`
+                    }
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Status Cover</label>
+                        <select id="mCovStatus" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold">
+                            <option value="Aktif" ${(item?.status || 'Aktif') === 'Aktif' ? 'selected' : ''}>Aktif (Tercover)</option>
+                            <option value="Segera Hadir" ${item?.status === 'Segera Hadir' ? 'selected' : ''}>Segera Hadir</option>
+                            <option value="Nonaktif" ${item?.status === 'Nonaktif' ? 'selected' : ''}>Nonaktif (Sembunyikan)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Catatan Area (Opsional)</label>
+                        <input id="mCovKet" value="${escapeHtml(item?.catatan || '')}" placeholder="Mis: Ready sekitar Pasar" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+                    </div>
+                </div>
+                <div class="space-y-1.5">
+                    <label class="block font-bold text-amber-500 text-[10px] uppercase">Provider &amp; Paket yang Tersedia di Area Ini *</label>
+                    <div class="space-y-2 max-h-60 overflow-y-auto pr-1">${provChecklistHtml}</div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                    <button onclick="closeModal('masterModal')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">Batal</button>
+                    <button onclick="saveMasterItem('coverareas', '${item?.id || ''}')" class="px-5 py-2 rounded-xl gold-gradient text-slate-950 font-extrabold shadow">Simpan</button>
+                </div>
+            </div>`;
+        openModal('masterModal');
+    }
+}
+
+function toggleCoverProvBox(provId, checked) {
+    const box = document.getElementById(`mCovProvBox-${provId}`);
+    if (box) box.classList.toggle('hidden', !checked);
+}
+
+function toggleCoverAllPkg(provId, allChecked) {
+    const list = document.getElementById(`mCovPkgList-${provId}`);
+    if (list) list.classList.toggle('hidden', allChecked);
 }
 
 async function saveMasterItem(type, editId = '') {
@@ -2073,9 +2306,89 @@ async function saveMasterItem(type, editId = '') {
                         ops: [{ action: 'delete', table: 'kategori_transaksi', id: newId }]
                     });
                 }
+            } else if (type === 'coverareas') {
+                if (state._crmTablesReady === false) {
+                    showToast('Tabel cover_area_wilayah belum dibuat di Supabase.', true);
+                    return;
+                }
+                const kabupaten = toTitleCaseText((document.getElementById('mCovKab')?.value || 'Kediri').trim()) || 'Kediri';
+                const kecamatan = toTitleCaseText((document.getElementById('mCovKec')?.value || '').trim());
+                const desaRaw = (document.getElementById('mCovDesa')?.value || '').trim();
+                const status = document.getElementById('mCovStatus')?.value || 'Aktif';
+                const catatan = (document.getElementById('mCovKet')?.value || '').trim();
+
+                if (!kecamatan || !desaRaw) {
+                    showToast('Kecamatan dan Desa wajib diisi!', true);
+                    return;
+                }
+
+                const provider_paket_map = [];
+                document.querySelectorAll('.mCovProvChk:checked').forEach(chk => {
+                    const pid = chk.dataset.provId;
+                    if (!pid) return;
+                    const allChk = document.querySelector(`.mCovAllPkgChk[data-prov-id="${pid}"]`);
+                    const all_packages = allChk ? allChk.checked : true;
+                    const paket_ids = all_packages
+                        ? []
+                        : Array.from(document.querySelectorAll(`.mCovPkgChk[data-prov-id="${pid}"]:checked`)).map(el => el.value);
+                    if (!all_packages && paket_ids.length === 0) return;
+                    provider_paket_map.push({ provider_id: pid, all_packages, paket_ids });
+                });
+
+                if (status === 'Aktif' && provider_paket_map.length === 0) {
+                    showToast('Pilih minimal 1 Provider dan Paket yang tersedia untuk status Aktif!', true);
+                    return;
+                }
+
+                if (editId) {
+                    const desa = toTitleCaseText(desaRaw);
+                    const oldItem = stateIndex.coverAreas?.get(editId) || (state.coverAreas || []).find(a => a.id === editId);
+                    if (!oldItem) { closeModal('masterModal', true); renderAll(); return; }
+                    const dupArea = (state.coverAreas || []).find(a =>
+                        a.id !== editId &&
+                        String(a.kecamatan || '').trim().toLowerCase() === kecamatan.toLowerCase() &&
+                        String(a.desa || '').trim().toLowerCase() === desa.toLowerCase()
+                    );
+                    if (dupArea) { showToast(`Area ${desa}, Kec. ${kecamatan} sudah ada!`, true); return; }
+
+                    await dbUpdate('cover_area_wilayah', editId, {
+                        kabupaten, kecamatan, desa, status, provider_paket_map, catatan,
+                        updated_at: new Date().toISOString()
+                    });
+                    await logAudit('MASTER', 'COVER_AREA_WILAYAH', `Edit Cover Area ${desa}, Kec. ${kecamatan} (${status})`, {
+                        ops: [{ action: 'upsert', table: 'cover_area_wilayah', row: { ...oldItem } }]
+                    });
+                } else {
+                    const desaList = Array.from(new Set(
+                        desaRaw.split(/[\n,]+/).map(s => toTitleCaseText(s.trim())).filter(Boolean)
+                    ));
+                    if (!desaList.length) { showToast('Minimal 1 nama desa wajib diisi!', true); return; }
+
+                    const dupDesas = desaList.filter(d => (state.coverAreas || []).some(a =>
+                        String(a.kecamatan || '').trim().toLowerCase() === kecamatan.toLowerCase() &&
+                        String(a.desa || '').trim().toLowerCase() === d.toLowerCase()
+                    ));
+                    const newDesas = desaList.filter(d => !dupDesas.includes(d));
+                    if (!newDesas.length) {
+                        showToast(`Semua desa tersebut di Kec. ${kecamatan} sudah terdaftar!`, true);
+                        return;
+                    }
+
+                    const undoOps = [];
+                    for (const desa of newDesas) {
+                        const newId = genId('COV');
+                        await dbInsert('cover_area_wilayah', {
+                            id: newId, kabupaten, kecamatan, desa, status, provider_paket_map, catatan
+                        });
+                        undoOps.push({ action: 'delete', table: 'cover_area_wilayah', id: newId });
+                    }
+                    await logAudit('MASTER', 'COVER_AREA_WILAYAH', `Tambah ${newDesas.length} Cover Area di Kec. ${kecamatan}: ${newDesas.join(', ')}`, {
+                        ops: undoOps
+                    });
+                }
             }
 
-            const reloadMap = { admins: 'user_admin', packages: 'paket', providers: 'provider', categories: 'kategori_transaksi' };
+            const reloadMap = { admins: 'user_admin', packages: 'paket', providers: 'provider', categories: 'kategori_transaksi', coverareas: 'cover_area_wilayah' };
             closeModal('masterModal', true);
             await reloadSupabaseTables(reloadMap[type] ? [reloadMap[type]] : []);
             renderAll();
@@ -2106,7 +2419,8 @@ function deleteMasterItem(type, id) {
         admins: { table: 'user_admin', label: 'User / Agen' },
         packages: { table: 'paket', label: 'Paket WiFi' },
         providers: { table: 'provider', label: 'Provider' },
-        categories: { table: 'kategori_transaksi', label: 'Kategori' }
+        categories: { table: 'kategori_transaksi', label: 'Kategori' },
+        coverareas: { table: 'cover_area_wilayah', label: 'Cover Area' }
     };
     const meta = tableMap[type];
     if (!meta) return;
@@ -2153,11 +2467,15 @@ function deleteMasterItem(type, id) {
             const used = state.packages.some(p => p.provider_id === id)
                 || state.customers.some(c => c.provider_id === id)
                 || state.prospek.some(p => p.provider_id === id)
-                || (state.mapsArea || []).some(m => m.provider_id === id);
+                || (state.mapsArea || []).some(m => m.provider_id === id)
+                || (state.coverAreas || []).some(a => Array.isArray(a.provider_paket_map) && a.provider_paket_map.some(m => m.provider_id === id));
             if (used) {
-                showToast('Gagal hapus: Provider ini masih memiliki Paket / Pelanggan / Prospek / Area Maps.', true);
+                showToast('Gagal hapus: Provider ini masih memiliki Paket / Pelanggan / Prospek / Area Maps / Cover Area.', true);
                 return;
             }
+        } else if (type === 'coverareas') {
+            oldRow = stateIndex.coverAreas?.get(id) || (state.coverAreas || []).find(a => a.id === id);
+            descName = oldRow ? `${oldRow.desa}, Kec. ${oldRow.kecamatan}` : id;
         } else if (type === 'categories') {
             oldRow = state.categories.find(c => c.id === id);
             descName = oldRow?.nama_kategori || id;

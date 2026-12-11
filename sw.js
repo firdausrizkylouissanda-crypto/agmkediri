@@ -1,5 +1,5 @@
-const CACHE_NAME = 'agm-pwa-v3.35';
-const ASSET_V = '3.35';
+const CACHE_NAME = 'agm-pwa-v3.36';
+const ASSET_V = '3.36';
 const STATIC_ASSETS = [
     './',
     './index.html',
@@ -16,6 +16,7 @@ const STATIC_ASSETS = [
     `./modules/customers.js?v=${ASSET_V}`,
     `./modules/maps.js?v=${ASSET_V}`,
     `./modules/marketing.js?v=${ASSET_V}`,
+    `./modules/crm.js?v=${ASSET_V}`,
     `./modules/analytics.js?v=${ASSET_V}`,
     `./modules/transaksi.js?v=${ASSET_V}`,
     `./modules/master.js?v=${ASSET_V}`,

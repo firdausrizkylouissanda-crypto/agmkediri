@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cek Jangkauan WiFi - Artha Global Mandiri</title>
+    <link rel="icon" href="../assets/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/tailwind.css?v=3.36">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-variant-numeric: tabular-nums;
+            background: linear-gradient(160deg, #0b1426 0%, #13223d 55%, #0b1426 100%);
+            min-height: 100vh;
+        }
+        .navy-gradient {
+            background: linear-gradient(135deg, #162442 0%, #243b67 100%);
+        }
+        .gold-gradient {
+            background: linear-gradient(135deg, #d4af37 0%, #f1d37a 50%, #c79a2b 100%);
+        }
+        .cek-card {
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 1.25rem;
+            box-shadow: 0 20px 50px rgba(2, 6, 23, 0.45);
+            overflow: hidden;
+        }
+        .cek-input {
+            width: 100%;
+            padding: 0.7rem 0.85rem;
+            border-radius: 0.75rem;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #0f172a;
+            font-size: 0.875rem;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .cek-input:focus {
+            border-color: #d4af37;
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+            background: #ffffff;
+        }
+        .pkg-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 0.9rem;
+            padding: 0.85rem;
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            transition: transform 0.12s ease, border-color 0.12s ease;
+        }
+        .pkg-card:hover {
+            border-color: #cbd5e1;
+            background: #ffffff;
+        }
+        .hp-trap {
+            position: absolute;
+            left: -9999px;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="text-slate-100 py-5 px-3 sm:px-4">
+
+    <div class="max-w-lg mx-auto space-y-4">
+        <div class="cek-card">
+            <!-- Header Brand -->
+            <div class="navy-gradient px-5 py-5 text-white text-center relative">
+                <img src="../assets/logo.png" alt="Logo AGM" class="h-12 w-12 mx-auto mb-2 rounded-xl bg-white p-1 object-contain shadow" onerror="this.style.display='none'">
+                <h1 id="cekCompanyName" class="text-base sm:text-lg font-extrabold tracking-wide uppercase">ARTHA GLOBAL MANDIRI</h1>
+                <p id="cekCompanyTagline" class="text-xs text-amber-300 font-semibold mt-0.5">Cek Jangkauan &amp; Paket WiFi Fiber Optik</p>
+                <div id="cekAdminBadgeWrap" class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-bold text-slate-100">
+                    <i class="fa-solid fa-user-shield text-amber-400"></i>
+                    <span id="cekAdminBadgeText">Memuat petugas area...</span>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="cekLoading" class="p-8 text-center space-y-2.5 text-slate-500">
+                <div class="inline-block w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+                <div class="text-xs font-bold">Menyiapkan data area jangkauan...</div>
+            </div>
+
+            <!-- Error Banner -->
+            <div id="cekErrorBox" class="hidden mx-4 mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-start gap-2">
+                <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
+                <span id="cekErrorMsg">Terjadi kesalahan.</span>
+            </div>
+
+            <!-- Step 1: Form Cek Jangkauan (Lead Gated) -->
+            <form id="cekForm" onsubmit="submitCekJangkauan(event)" class="hidden p-4 sm:p-5 space-y-3.5 text-xs">
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] leading-relaxed font-medium">
+                    <i class="fa-solid fa-wifi text-amber-600 mr-1"></i>
+                    Isi <b>Nama, Nomor WA, dan Lokasi</b> Anda di bawah ini untuk langsung melihat <b>Provider &amp; Daftar Harga Paket</b> yang tersedia di area Anda.
+                </div>
+
+                <!-- Honeypot anti-bot -->
+                <div class="hp-trap" aria-hidden="true">
+                    <label for="fWebsiteHp">Website</label>
+                    <input id="fWebsiteHp" type="text" tabindex="-1" autocomplete="off">
+                </div>
+
+                <div>
+                    <label for="fNama" class="block font-bold text-slate-700 mb-1">Nama Lengkap *</label>
+                    <input id="fNama" type="text" required placeholder="Contoh: Budi Santoso" class="cek-input">
+                </div>
+
+                <div>
+                    <label for="fWa" class="block font-bold text-slate-700 mb-1">Nomor WhatsApp Aktif *</label>
+                    <input id="fWa" type="tel" required inputmode="tel" placeholder="Contoh: 081234567890" class="cek-input">
+                    <div class="text-[10px] text-slate-400 mt-1">Digunakan untuk mengirim info pemasangan &amp; promo area Anda.</div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="fKecSelect" class="block font-bold text-slate-700 mb-1">Kecamatan *</label>
+                        <select id="fKecSelect" onchange="onKecChange()" class="cek-input" required></select>
+                        <input id="fKecCustom" type="text" placeholder="Ketik nama Kecamatan..." class="cek-input mt-2 hidden">
+                    </div>
+                    <div>
+                        <label for="fDesaSelect" class="block font-bold text-slate-700 mb-1">Desa / Kelurahan *</label>
+                        <select id="fDesaSelect" onchange="onDesaChange()" class="cek-input" required></select>
+                        <input id="fDesaCustom" type="text" placeholder="Ketik nama Desa / Kelurahan..." class="cek-input mt-2 hidden">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="fAlamat" class="block font-bold text-slate-700 mb-1">Alamat Detail / Patokan <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                    <input id="fAlamat" type="text" placeholder="Mis: Dusun Krajan RT 02 RW 01, dekat Mushola" class="cek-input">
+                </div>
+
+                <div>
+                    <label for="fSharelok" class="block font-bold text-slate-700 mb-1">Titik Lokasi / Sharelok <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                    <div class="flex gap-2">
+                        <input id="fSharelok" type="text" placeholder="Klik tombol GPS atau tempel link Maps" class="cek-input flex-1 min-w-0">
+                        <button type="button" id="btnGpsCek" onclick="ambilGpsPengunjung()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shrink-0 inline-flex items-center gap-1.5 shadow">
+                            <i class="fa-solid fa-location-crosshairs"></i> <span>GPS</span>
+                        </button>
+                    </div>
+                    <div id="fGpsStatus" class="text-[10px] text-slate-500 mt-1">Dengan menyertakan GPS, pengecekan tiang ODP lebih akurat.</div>
+                </div>
+
+                <button type="submit" id="btnSubmitCek" class="w-full py-3 px-4 rounded-xl gold-gradient text-slate-950 font-extrabold text-sm shadow-lg flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-magnifying-glass-location"></i>
+                    <span>Cek Jangkauan &amp; Lihat Harga Paket</span>
+                </button>
+            </form>
+
+            <!-- Step 2: Hasil Cek Jangkauan -->
+            <div id="cekResultBox" class="hidden p-4 sm:p-5 space-y-4 text-xs">
+                <div id="resBanner" class="p-3.5 rounded-xl border space-y-1"></div>
+
+                <div id="resProvidersWrap" class="space-y-3"></div>
+
+                <div id="resFallbackWaWrap" class="hidden pt-1"></div>
+
+                <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" onclick="resetCekForm()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate-left"></i> Cek Lokasi Lain
+                    </button>
+                    <div id="resAdminFooter" class="text-[11px] text-slate-500 font-semibold text-right"></div>
+                </div>
+            </div>
+        </div>
+
+        <p id="cekPageFooter" class="text-center text-[11px] text-slate-400 px-4">
+            &copy; Artha Global Mandiri Kediri
+        </p>
+    </div>
+
+    <script src="../cores/config.js?v=3.36"></script>
+    <script>
+        let _initData = null;
+        let _areasList = [];
+        let _lastResult = null;
+        let _lastVisitorData = null;
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function formatRupiah(num) {
+            return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+        }
+
+        function cleanPhone62(num) {
+            let n = String(num || '').replace(/\D/g, '');
+            if (n.startsWith('0')) n = '62' + n.slice(1);
+            else if (n.startsWith('8')) n = '62' + n;
+            return n;
+        }
+
+        function showCekError(msg) {
+            const box = document.getElementById('cekErrorBox');
+            const msgEl = document.getElementById('cekErrorMsg');
+            if (msgEl) msgEl.textContent = msg;
+            if (box) box.classList.remove('hidden');
+        }
+
+        function hideCekError() {
+            const box = document.getElementById('cekErrorBox');
+            if (box) box.classList.add('hidden');
+        }
+
+        function getRefParam() {
+            const params = new URLSearchParams(window.location.search);
+            return (params.get('ref') || params.get('admin') || '').trim();
+        }
+
+        async function initCekPage() {
+            const ref = getRefParam();
+            try {
+                const { data, error } = await supabaseClient.rpc('agm_public_get_cek_init', {
+                    p_ref: ref || null
+                });
+                if (error) throw error;
+                if (!data || !data.ok) {
+                    throw new Error(data?.message || 'Gagal memuat halaman cek jangkauan.');
+                }
+
+                _initData = data;
+                _areasList = Array.isArray(data.areas) ? data.areas : [];
+
+                const comp = data.company || {};
+                const adm = data.admin || {};
+                document.getElementById('cekCompanyName').textContent = comp.name || 'ARTHA GLOBAL MANDIRI';
+                document.getElementById('cekCompanyTagline').textContent = comp.tagline || 'Cek Jangkauan & Paket WiFi';
+                document.title = `Cek Jangkauan - ${comp.name || 'AGM Kediri'}`;
+                const badgeText = adm.is_default_office
+                    ? `Dilayani oleh: ${adm.nama_lengkap || 'Admin Pusat AGM Kediri'}`
+                    : `Petugas Area: ${adm.nama_lengkap || 'Admin'}${adm.wilayah ? ` (${adm.wilayah})` : ''}`;
+                document.getElementById('cekAdminBadgeText').textContent = badgeText;
+                if (comp.footer) {
+                    document.getElementById('cekPageFooter').textContent = `${comp.name || 'AGM Kediri'} • ${comp.address || ''}`;
+                }
+
+                populateKecDropdown();
+                document.getElementById('cekLoading').classList.add('hidden');
+                document.getElementById('cekForm').classList.remove('hidden');
+            } catch (err) {
+                console.error('Init Cek Error:', err);
+                document.getElementById('cekLoading').classList.add('hidden');
+                showCekError('Halaman cek jangkauan belum siap atau koneksi terputus. Silakan coba muat ulang beberapa saat lagi.');
+            }
+        }
+
+        function populateKecDropdown() {
+            const kecSel = document.getElementById('fKecSelect');
+            if (!kecSel) return;
+
+            const kecSet = Array.from(new Set(_areasList.map(a => String(a.kecamatan || '').trim()).filter(Boolean)))
+                .sort((a, b) => a.localeCompare(b, 'id'));
+
+            let html = '<option value="">-- Pilih Kecamatan --</option>';
+            kecSet.forEach(k => {
+                html += `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`;
+            });
+            html += '<option value="__OTHER__">Area saya belum ada di daftar (Ketik Manual)</option>';
+            kecSel.innerHTML = html;
+            onKecChange();
+        }
+
+        function onKecChange() {
+            const kecSel = document.getElementById('fKecSelect');
+            const kecCustom = document.getElementById('fKecCustom');
+            const desaSel = document.getElementById('fDesaSelect');
+            const desaCustom = document.getElementById('fDesaCustom');
+            const val = kecSel?.value || '';
+
+            if (val === '__OTHER__') {
+                kecCustom.classList.remove('hidden');
+                kecCustom.required = true;
+                desaSel.innerHTML = '<option value="__OTHER__">Ketik Manual Nama Desa / Kelurahan</option>';
+                desaSel.value = '__OTHER__';
+                desaCustom.classList.remove('hidden');
+                desaCustom.required = true;
+                return;
+            }
+
+            kecCustom.classList.add('hidden');
+            kecCustom.required = false;
+
+            if (!val) {
+                desaSel.innerHTML = '<option value="">-- Pilih Kecamatan dulu --</option><option value="__OTHER__">Ketik Manual Nama Desa</option>';
+                desaCustom.classList.add('hidden');
+                desaCustom.required = false;
+                return;
+            }
+
+            const matching = _areasList.filter(a => String(a.kecamatan || '').trim().toLowerCase() === val.toLowerCase());
+            let dHtml = '<option value="">-- Pilih Desa / Kelurahan --</option>';
+            matching.forEach(a => {
+                const badge = a.status === 'Segera Hadir' ? ' (Segera Hadir)' : '';
+                dHtml += `<option value="${escapeHtml(a.id)}">${escapeHtml(a.desa)}${badge}</option>`;
+            });
+            dHtml += '<option value="__OTHER__">Desa saya belum ada di daftar (Ketik Manual)</option>';
+            desaSel.innerHTML = dHtml;
+            onDesaChange();
+        }
+
+        function onDesaChange() {
+            const desaSel = document.getElementById('fDesaSelect');
+            const desaCustom = document.getElementById('fDesaCustom');
+            if (desaSel?.value === '__OTHER__') {
+                desaCustom.classList.remove('hidden');
+                desaCustom.required = true;
+            } else {
+                desaCustom.classList.add('hidden');
+                desaCustom.required = false;
+            }
+        }
+
+        function ambilGpsPengunjung() {
+            const st = document.getElementById('fGpsStatus');
+            const inp = document.getElementById('fSharelok');
+            const btn = document.getElementById('btnGpsCek');
+            if (!navigator.geolocation) {
+                if (st) st.innerHTML = '<span class="text-rose-600 font-semibold">Browser Anda tidak mendukung GPS otomatis.</span>';
+                return;
+            }
+            if (btn) btn.disabled = true;
+            if (st) st.innerHTML = '<span class="text-amber-600 font-semibold"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Mengambil titik lokasi GPS...</span>';
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    if (btn) btn.disabled = false;
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lng = pos.coords.longitude.toFixed(6);
+                    if (inp) inp.value = `${lat}, ${lng}`;
+                    if (st) st.innerHTML = `<span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Koordinat berhasil diambil (${lat}, ${lng})</span>`;
+                },
+                () => {
+                    if (btn) btn.disabled = false;
+                    if (st) st.innerHTML = '<span class="text-rose-600 font-semibold">Izin lokasi ditolak / GPS belum aktif. Anda tetap dapat lanjut cek tanpa GPS.</span>';
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+            );
+        }
+
+        async function submitCekJangkauan(ev) {
+            ev.preventDefault();
+            hideCekError();
+
+            // Honeypot check
+            if ((document.getElementById('fWebsiteHp')?.value || '').trim() !== '') {
+                return;
+            }
+
+            const nama = (document.getElementById('fNama')?.value || '').trim();
+            const waRaw = (document.getElementById('fWa')?.value || '').trim();
+            const waNorm = cleanPhone62(waRaw);
+            const kecSelVal = document.getElementById('fKecSelect')?.value || '';
+            const kecText = kecSelVal === '__OTHER__'
+                ? (document.getElementById('fKecCustom')?.value || '').trim()
+                : kecSelVal;
+
+            const desaSelVal = document.getElementById('fDesaSelect')?.value || '';
+            let coverAreaId = null;
+            let desaText = '';
+            if (desaSelVal && desaSelVal !== '__OTHER__') {
+                coverAreaId = desaSelVal;
+                const foundArea = _areasList.find(a => a.id === desaSelVal);
+                desaText = foundArea?.desa || '';
+            } else {
+                desaText = (document.getElementById('fDesaCustom')?.value || '').trim();
+            }
+
+            const alamat = (document.getElementById('fAlamat')?.value || '').trim();
+            const sharelok = (document.getElementById('fSharelok')?.value || '').trim();
+
+            if (nama.length < 2) { showCekError('Masukkan nama lengkap Anda (minimal 2 huruf).'); return; }
+            if (waNorm.length < 9 || waNorm.length > 15) { showCekError('Nomor WhatsApp tidak valid. Contoh: 081234567890.'); return; }
+            if (!kecText || !desaText) { showCekError('Kecamatan dan Desa wajib dipilih atau diisi.'); return; }
+
+            const btn = document.getElementById('btnSubmitCek');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Mengecek Jangkauan...</span>';
+
+            try {
+                const { data, error } = await supabaseClient.rpc('agm_public_submit_crm_lead', {
+                    p_ref: getRefParam() || null,
+                    p_nama: nama,
+                    p_nomor_wa: waRaw,
+                    p_cover_area_id: coverAreaId,
+                    p_kecamatan: kecText,
+                    p_desa: desaText,
+                    p_alamat_detail: alamat,
+                    p_sharelok: sharelok
+                });
+                if (error) throw error;
+                if (!data || !data.ok) {
+                    showCekError(data?.message || 'Gagal memeriksa jangkauan.');
+                    return;
+                }
+
+                _lastResult = data;
+                _lastVisitorData = { nama, waRaw, waNorm, kecText, desaText, alamat, sharelok };
+                renderCekResult(data);
+            } catch (err) {
+                console.error('Submit Cek Error:', err);
+                showCekError('Koneksi bermasalah saat mengecek jangkauan. Silakan coba lagi.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        }
+
+        function renderCekResult(data) {
+            document.getElementById('cekForm').classList.add('hidden');
+            const resBox = document.getElementById('cekResultBox');
+            const banner = document.getElementById('resBanner');
+            const provWrap = document.getElementById('resProvidersWrap');
+            const fallbackWrap = document.getElementById('resFallbackWaWrap');
+            const admFooter = document.getElementById('resAdminFooter');
+
+            const status = data.status_cover || 'Belum Tercover';
+            const providers = Array.isArray(data.providers) ? data.providers : [];
+            const adm = data.admin || {};
+            const areaLbl = data.area_label || '-';
+
+            if (status === 'Tercover' && providers.length > 0) {
+                banner.className = 'p-3.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900 space-y-1';
+                banner.innerHTML = `
+                    <div class="flex items-center gap-2 font-extrabold text-sm text-emerald-700">
+                        <i class="fa-solid fa-circle-check text-base"></i>
+                        <span>Selamat! Lokasi Anda TERCOVER</span>
+                    </div>
+                    <div class="text-xs font-semibold text-emerald-800">Area: ${escapeHtml(areaLbl)}</div>
+                    ${data.area_note ? `<div class="text-[11px] text-emerald-700">${escapeHtml(data.area_note)}</div>` : ''}
+                    <div class="text-[11px] text-emerald-700 pt-0.5">Silakan pilih Provider &amp; Paket di bawah ini untuk langsung terhubung ke Admin kami.</div>
+                `;
+
+                provWrap.innerHTML = providers.map(prov => {
+                    const pkgs = Array.isArray(prov.packages) ? prov.packages : [];
+                    return `
+                    <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                        <div class="px-3.5 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-xs font-extrabold text-slate-900 uppercase tracking-wide">
+                                    <i class="fa-solid fa-tower-broadcast text-amber-600 mr-1.5"></i>${escapeHtml(prov.nama_provider)}
+                                </div>
+                                ${prov.keterangan ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(prov.keterangan)}</div>` : ''}
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold shrink-0">${pkgs.length} Paket</span>
+                        </div>
+                        <div class="p-3 space-y-2">
+                            ${pkgs.map(pk => `
+                                <div class="pkg-card">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">${escapeHtml(pk.nama_paket)}</div>
+                                        <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                            ${pk.kecepatan && pk.kecepatan !== '-' ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">${escapeHtml(pk.kecepatan)}</span>` : ''}
+                                            <span class="text-xs font-extrabold text-emerald-700">${formatRupiah(pk.harga)}<span class="text-[10px] font-normal text-slate-500">/bln</span></span>
+                                        </div>
+                                    </div>
+                                    <button type="button" onclick="pilihPaketChatWa('${escapeHtml(prov.provider_id)}', '${escapeHtml(pk.id)}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shrink-0 inline-flex items-center gap-1.5 shadow">
+                                        <i class="fa-brands fa-whatsapp text-sm"></i>
+                                        <span>Pilih Paket</span>
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>`;
+                }).join('');
+
+                fallbackWrap.classList.add('hidden');
+                fallbackWrap.innerHTML = '';
+            } else {
+                const isSoon = status === 'Segera Hadir';
+                banner.className = 'p-3.5 rounded-xl border bg-amber-50 border-amber-200 text-amber-900 space-y-1.5';
+                banner.innerHTML = `
+                    <div class="flex items-center gap-2 font-extrabold text-sm text-amber-800">
+                        <i class="fa-solid ${isSoon ? 'fa-clock' : 'fa-map-location-dot'} text-base"></i>
+                        <span>${isSoon ? 'Area Segera Hadir' : 'Area Belum Masuk Daftar Cover'}</span>
+                    </div>
+                    <div class="text-xs font-semibold text-amber-900">Area: ${escapeHtml(areaLbl)}</div>
+                    ${data.area_note ? `<div class="text-[11px] text-amber-800">${escapeHtml(data.area_note)}</div>` : ''}
+                    <div class="text-[11px] text-amber-800 leading-relaxed">
+                        Data Anda sudah tercatat di <b>Waiting List</b> kami. Apabila ada pengembangan jaringan atau pengecekan titik terdekat oleh teknisi, Admin kami akan segera menghubungi Anda.
+                    </div>
+                `;
+                provWrap.innerHTML = '';
+
+                const adminWa62 = cleanPhone62(adm.nomor_wa || '');
+                const waText = [
+                    `Halo Kak *${adm.nama_lengkap || 'Admin'}*, saya barusan cek jangkauan WiFi AGM Kediri:`,
+                    `• Nama: *${_lastVisitorData?.nama || '-'}*`,
+                    `• No WA: ${_lastVisitorData?.waRaw || '-'}`,
+                    `• Area: *${areaLbl}*`,
+                    _lastVisitorData?.alamat ? `• Alamat: ${_lastVisitorData.alamat}` : '',
+                    _lastVisitorData?.sharelok ? `• Sharelok: ${_lastVisitorData.sharelok}` : '',
+                    '',
+                    'Mohon bantu cek manual apakah titik rumah saya bisa ditarik kabel / masuk daftar tunggu. Terima kasih.'
+                ].filter(Boolean).join('\n');
+
+                fallbackWrap.classList.remove('hidden');
+                fallbackWrap.innerHTML = adminWa62
+                    ? `<a href="https://wa.me/${adminWa62}?text=${encodeURIComponent(waText)}" target="_blank" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-lg flex items-center justify-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-base"></i>
+                        <span>Minta Cek Manual via WA (${escapeHtml(adm.nama_lengkap || 'Admin')})</span>
+                       </a>`
+                    : `<div class="p-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-center font-semibold">Admin kami akan segera menghubungi nomor WhatsApp Anda.</div>`;
+            }
+
+            admFooter.innerHTML = `Admin: <b>${escapeHtml(adm.nama_lengkap || 'Admin')}</b>`;
+            resBox.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function pilihPaketChatWa(providerId, paketId) {
+            if (!_lastResult || !_lastVisitorData) return;
+            const providers = Array.isArray(_lastResult.providers) ? _lastResult.providers : [];
+            const prov = providers.find(p => p.provider_id === providerId);
+            const pk = (prov?.packages || []).find(x => x.id === paketId);
+            const adm = _lastResult.admin || {};
+
+            // Catat minat paket di CRM (non-blocking agar popup WA tidak terblokir browser mobile)
+            supabaseClient.rpc('agm_public_select_lead_paket', {
+                p_lead_id: _lastResult.lead_id,
+                p_nomor_wa: _lastVisitorData.waRaw,
+                p_provider_id: providerId,
+                p_paket_id: paketId
+            }).catch(() => {});
+
+            const adminWa62 = cleanPhone62(adm.nomor_wa || '');
+            if (!adminWa62) {
+                showCekError('Nomor WhatsApp admin belum tersedia. Data minat paket Anda sudah tersimpan dan admin akan menghubungi Anda.');
+                return;
+            }
+
+            const lines = [
+                `Halo Kak *${adm.nama_lengkap || 'Admin'}*, saya sudah cek jangkauan WiFi dan berminat daftar:`,
+                `• Nama: *${_lastVisitorData.nama}*`,
+                `• No WA: ${_lastVisitorData.waRaw}`,
+                `• Area: *${_lastResult.area_label || '-'}*`,
+                _lastVisitorData.alamat ? `• Alamat: ${_lastVisitorData.alamat}` : '',
+                _lastVisitorData.sharelok ? `• Sharelok: ${_lastVisitorData.sharelok}` : '',
+                `• Provider: *${prov?.nama_provider || '-'}*`,
+                `• Paket Pilihan: *${pk?.nama_paket || '-'}* (${pk?.kecepatan || '-'}) - *${formatRupiah(pk?.harga || 0)}/bln*`,
+                '',
+                'Mohon info jadwal pemasangan dan persyaratannya. Terima kasih.'
+            ].filter(Boolean);
+
+            window.open(`https://wa.me/${adminWa62}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank');
+        }
+
+        function resetCekForm() {
+            hideCekError();
+            document.getElementById('cekResultBox').classList.add('hidden');
+            document.getElementById('cekForm').classList.remove('hidden');
+        }
+
+        document.addEventListener('DOMContentLoaded', initCekPage);
+    </script>
+</body>
+</html>
