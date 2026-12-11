@@ -363,7 +363,10 @@ function renderMarketing() {
         }).join('');
     }
 
-    renderAdminPayoutBar('mktAdminPayoutBar', 'marketingSummaryCards', admF);
+    renderAdminPayoutBar('mktAdminPayoutBar', 'mktStatsSection', admF, {
+        includeSetor: false,
+        collapseKey: 'panel_mktConfirm'
+    });
 
     const tbody = document.getElementById('prospekTableBody');
     const tableWrap = document.getElementById('prospekTableWrap');
@@ -2006,7 +2009,21 @@ function getFrozenKomisiAdmins(adminFilterId = 'ALL') {
         .filter(item => item.isFrozen && item.sisaKomisi <= 0);
 }
 
-function renderAdminPayoutBar(containerId, afterElementId, adminFilterId = 'ALL') {
+function toggleAdminConfirmBar(collapseKey, containerId) {
+    const body = document.getElementById(`${containerId}_body`);
+    const btn = document.getElementById(`${containerId}_toggleBtn`);
+    if (!body) return;
+    const nextCollapsed = !body.classList.contains('hidden');
+    body.classList.toggle('hidden', nextCollapsed);
+    if (typeof setUserTogglePref === 'function') setUserTogglePref(collapseKey, nextCollapsed);
+    if (btn) {
+        btn.innerHTML = nextCollapsed
+            ? '<i class="fa-solid fa-chevron-down"></i><span>Buka</span>'
+            : '<i class="fa-solid fa-chevron-up"></i><span>Tutup</span>';
+    }
+}
+
+function renderAdminPayoutBar(containerId, afterElementId, adminFilterId = 'ALL', opts = {}) {
     let bar = document.getElementById(containerId);
     if (!bar) {
         const anchor = document.getElementById(afterElementId);
@@ -2023,6 +2040,13 @@ function renderAdminPayoutBar(containerId, afterElementId, adminFilterId = 'ALL'
         return;
     }
 
+    const includeSetor = Boolean(opts.includeSetor);
+    const collapseKey = opts.collapseKey || (containerId === 'mktAdminPayoutBar' ? 'panel_mktConfirm' : 'panel_dashConfirm');
+    const isCollapsed = typeof getUserTogglePref === 'function' ? getUserTogglePref(collapseKey, true) : true;
+
+    const pendingSetorAdmins = includeSetor
+        ? state.admins.filter(a => a.role !== 'marketing' && Number(a.saldo_belum_setor || 0) > 0)
+        : [];
     const provFilterId = activeTab === 'marketing'
         ? (document.getElementById('mktProvFilter')?.value || 'ALL')
         : (document.getElementById('dashProvFilter')?.value || 'ALL');
@@ -2039,7 +2063,7 @@ function renderAdminPayoutBar(containerId, afterElementId, adminFilterId = 'ALL'
         else if (info.isFrozen) frozenAdmins.push({ adm, ...info });
     });
 
-    if (provKomisiGroups.length === 0 && feeAdmins.length === 0 && komisiAdmins.length === 0 && frozenAdmins.length === 0) {
+    if (pendingSetorAdmins.length === 0 && provKomisiGroups.length === 0 && feeAdmins.length === 0 && komisiAdmins.length === 0 && frozenAdmins.length === 0) {
         bar.classList.add('hidden');
         bar.innerHTML = '';
         return;
@@ -2048,9 +2072,34 @@ function renderAdminPayoutBar(containerId, afterElementId, adminFilterId = 'ALL'
     const sections = [];
     const readOnlyTag = isAdminUtama() ? ' (Pantau)' : '';
 
-    if (provKomisiGroups.length > 0) {
+    if (pendingSetorAdmins.length > 0) {
         sections.push(`
             <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-emerald-500"><i class="fa-solid fa-hand-holding-dollar mr-1.5"></i>Setoran Admin Menunggu Konfirmasi${readOnlyTag}</span>
+                    <span class="text-[10px] text-slate-400">${pendingSetorAdmins.length} Admin</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    ${pendingSetorAdmins.map(a => isSuper() ? `
+                        <button onclick="openSetorKantorQuick('${a.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 shadow transition active:scale-95">
+                            <span>${escapeHtml(a.nama_lengkap)}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-black/20 text-[11px] font-extrabold">${formatStatRupiah(a.saldo_belum_setor)}</span>
+                            <i class="fa-solid fa-check-double text-[10px]"></i>
+                        </button>
+                    ` : `
+                        <span class="px-3 py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-500 text-xs font-bold inline-flex items-center gap-2">
+                            <span>${escapeHtml(a.nama_lengkap)}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[11px] font-extrabold">${formatStatRupiah(a.saldo_belum_setor)}</span>
+                        </span>
+                    `).join('')}
+                </div>
+            </div>
+        `);
+    }
+
+    if (provKomisiGroups.length > 0) {
+        sections.push(`
+            <div class="space-y-1.5 ${sections.length > 0 ? 'pt-2 border-t border-slate-200 dark:border-slate-700' : ''}">
                 <div class="flex items-center justify-between gap-2 text-xs">
                     <span class="font-bold text-blue-500"><i class="fa-solid fa-building-circle-check mr-1.5"></i>Konfirmasi Pemasukan Komisi PSB Provider${readOnlyTag}</span>
                     <span class="text-[10px] text-slate-400">${provKomisiGroups.length} Provider</span>
@@ -2137,8 +2186,22 @@ function renderAdminPayoutBar(containerId, afterElementId, adminFilterId = 'ALL'
         `);
     }
 
+    const totalPendingCount = pendingSetorAdmins.length + provKomisiGroups.length + feeAdmins.length + komisiAdmins.length + frozenAdmins.length;
     bar.classList.remove('hidden');
-    bar.innerHTML = sections.join('');
+    bar.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-xs font-extrabold text-amber-500 truncate"><i class="fa-solid fa-bell-concierge mr-1.5"></i>Konfirmasi &amp; Pencairan${readOnlyTag}</span>
+                <span class="px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] font-extrabold text-rose-500 shrink-0">${totalPendingCount} Menunggu</span>
+            </div>
+            <button id="${containerId}_toggleBtn" type="button" onclick="toggleAdminConfirmBar('${collapseKey}', '${containerId}')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                <i class="fa-solid ${isCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'}"></i><span>${isCollapsed ? 'Buka' : 'Tutup'}</span>
+            </button>
+        </div>
+        <div id="${containerId}_body" class="${isCollapsed ? 'hidden ' : ''}space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-700">
+            ${sections.join('')}
+        </div>
+    `;
 }
 
 async function cairkanFeeAdmin(adminId) {

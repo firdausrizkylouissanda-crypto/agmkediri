@@ -167,11 +167,19 @@
                 </div>
             </div>
 
-            <!-- 4 KARTU INTI DASHBOARD -->
-            <div id="dashboardCards" class="grid grid-cols-2 lg:grid-cols-4 gap-2 stat-cards-compact"></div>
+            <!-- 4 KARTU INTI DASHBOARD (DEFAULT TUTUP) -->
+            <div id="dashStatsSection" class="space-y-1.5">
+                <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Statistik Billing <span class="text-[11px] font-semibold text-slate-400">(4 Kartu)</span></span>
+                    <button id="btnToggle-dashboardCards" type="button" onclick="toggleStatCardsPanel('dashboardCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
+                    </button>
+                </div>
+                <div id="dashboardCards" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-2 stat-cards-compact"></div>
+            </div>
 
-            <!-- TOMBOL SETOR PER ADMIN (SUPERADMIN & READ-ONLY ADMIN UTAMA) -->
-            <div id="dashAdminSetorBar" class="hidden action-center-box p-3 space-y-2"></div>
+            <!-- PUSAT KONFIRMASI DASHBOARD (1 DIV GABUNGAN + DEFAULT TUTUP) -->
+            <div id="dashAdminSetorBar" class="hidden action-center-box p-3 space-y-2.5"></div>
 
             <!-- MONITOR PSB BARU, PROSES PSB, TERPASANG & MENUNGGU REG/BAYAR (SUPERADMIN & ADMIN UTAMA) -->
             <div id="dashPsbMonitorBox" class="hidden bg-white dark:bg-slate-800 rounded-xl border border-sky-500/30 overflow-hidden"></div>
@@ -254,16 +262,16 @@
                 </div>
             </div>
 
-            <!-- TOMBOL TUTUP / BUKA 10 KARTU RINGKASAN DI HP -->
-            <div class="flex items-center justify-between sm:hidden">
-                <span class="text-[11px] font-bold text-slate-400 uppercase"><i class="fa-solid fa-chart-pie text-amber-500 mr-1"></i>Ringkasan Status (10 Kartu)</span>
-                <button id="btnToggleCustCards" type="button" onclick="toggleCustCardsCollapse()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5">
-                    <i class="fa-solid fa-chevron-up"></i><span>Tutup</span>
-                </button>
+            <!-- 10 KARTU RINGKASAN PELANGGAN (TOGGLE HP & DESKTOP, DEFAULT TUTUP) -->
+            <div id="custStatsSection" class="space-y-1.5">
+                <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan Status <span class="text-[11px] font-semibold text-slate-400">(10 Kartu)</span></span>
+                    <button id="btnToggle-customerSummaryCards" type="button" onclick="toggleStatCardsPanel('customerSummaryCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
+                    </button>
+                </div>
+                <div id="customerSummaryCards" class="hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 stat-cards-compact"></div>
             </div>
-
-            <!-- 10 KARTU RINGKASAN PELANGGAN (TERMASUK KOMISI BULANAN) -->
-            <div id="customerSummaryCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 stat-cards-compact"></div>
 
             <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
                 <div class="p-3 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
@@ -345,7 +353,17 @@
                 </div>
             </div>
 
-            <div id="marketingSummaryCards" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-1.5 stat-cards-compact"></div>
+            <div id="mktStatsSection" class="space-y-1.5">
+                <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan PSB &amp; Fee <span class="text-[11px] font-semibold text-slate-400">(8 Kartu)</span></span>
+                    <button id="btnToggle-marketingSummaryCards" type="button" onclick="toggleStatCardsPanel('marketingSummaryCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
+                    </button>
+                </div>
+                <div id="marketingSummaryCards" class="hidden grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-1.5 stat-cards-compact"></div>
+            </div>
+
+            <div id="mktAdminPayoutBar" class="hidden action-center-box p-3 space-y-2.5"></div>
 
             <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
                 <div id="prospekTableWrap" class="overflow-x-auto">
@@ -430,28 +448,36 @@
                     </div>
                 </div>
 
-                <div class="stat-grid-3 stat-cards-compact text-xs">
-                    <div id="trxCard-in" onclick="toggleTrxQuickType('Pemasukan')" class="kpi-card kpi-tint-emerald" title="Klik untuk memfilter Pemasukan">
-                        <div class="kpi-head">
-                            <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#10b981;"></span><span id="title-trx_in" class="kpi-label">Total Pemasukan</span></span>
-                            <span id="eyeSlot-trx_in" onclick="event.stopPropagation()"></span>
-                        </div>
-                        <div id="trxSumIn" class="kpi-val truncate">Rp 0</div>
+                <div class="space-y-1.5">
+                    <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan Arus Kas <span class="text-[11px] font-semibold text-slate-400">(3 Kartu)</span></span>
+                        <button id="btnToggle-trxKasCards" type="button" onclick="toggleStatCardsPanel('trxKasCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
+                        </button>
                     </div>
-                    <div id="trxCard-out" onclick="toggleTrxQuickType('Pengeluaran')" class="kpi-card kpi-tint-rose" title="Klik untuk memfilter Pengeluaran">
-                        <div class="kpi-head">
-                            <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#f43f5e;"></span><span id="title-trx_out" class="kpi-label">Total Pengeluaran</span></span>
-                            <span id="eyeSlot-trx_out" onclick="event.stopPropagation()"></span>
+                    <div id="trxKasCards" class="hidden stat-grid-3 stat-cards-compact text-xs">
+                        <div id="trxCard-in" onclick="toggleTrxQuickType('Pemasukan')" class="kpi-card kpi-tint-emerald" title="Klik untuk memfilter Pemasukan">
+                            <div class="kpi-head">
+                                <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#10b981;"></span><span id="title-trx_in" class="kpi-label">Total Pemasukan</span></span>
+                                <span id="eyeSlot-trx_in" onclick="event.stopPropagation()"></span>
+                            </div>
+                            <div id="trxSumIn" class="kpi-val truncate">Rp 0</div>
                         </div>
-                        <div id="trxSumOut" class="kpi-val truncate">Rp 0</div>
-                    </div>
-                    <div id="trxCard-net" onclick="toggleTrxQuickType('ALL')" class="kpi-card kpi-tint-amber" title="Klik untuk tampilkan semua jenis transaksi">
-                        <div class="kpi-head">
-                            <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#cba85c;"></span><span id="title-trx_net" class="kpi-label">Kas Bersih</span></span>
-                            <span id="eyeSlot-trx_net" onclick="event.stopPropagation()"></span>
+                        <div id="trxCard-out" onclick="toggleTrxQuickType('Pengeluaran')" class="kpi-card kpi-tint-rose" title="Klik untuk memfilter Pengeluaran">
+                            <div class="kpi-head">
+                                <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#f43f5e;"></span><span id="title-trx_out" class="kpi-label">Total Pengeluaran</span></span>
+                                <span id="eyeSlot-trx_out" onclick="event.stopPropagation()"></span>
+                            </div>
+                            <div id="trxSumOut" class="kpi-val truncate">Rp 0</div>
                         </div>
-                        <div id="trxSumNet" class="kpi-val truncate">Rp 0</div>
-                        <div id="trxSumNetSub" class="kpi-sub"></div>
+                        <div id="trxCard-net" onclick="toggleTrxQuickType('ALL')" class="kpi-card kpi-tint-amber" title="Klik untuk tampilkan semua jenis transaksi">
+                            <div class="kpi-head">
+                                <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#cba85c;"></span><span id="title-trx_net" class="kpi-label">Kas Bersih</span></span>
+                                <span id="eyeSlot-trx_net" onclick="event.stopPropagation()"></span>
+                            </div>
+                            <div id="trxSumNet" class="kpi-val truncate">Rp 0</div>
+                            <div id="trxSumNetSub" class="kpi-sub"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -502,7 +528,15 @@
                     </div>
                 </div>
 
-                <div id="gajiSummaryCards" class="stat-grid-3 stat-cards-compact"></div>
+                <div class="space-y-1.5">
+                    <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan Komisi &amp; Fee <span class="text-[11px] font-semibold text-slate-400">(3 Kartu)</span></span>
+                        <button id="btnToggle-gajiSummaryCards" type="button" onclick="toggleStatCardsPanel('gajiSummaryCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
+                        </button>
+                    </div>
+                    <div id="gajiSummaryCards" class="hidden stat-grid-3 stat-cards-compact"></div>
+                </div>
 
                 <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
                     <div class="overflow-x-auto">
@@ -538,11 +572,11 @@
                             </select>
                             <input id="gajiHistSearch" oninput="debounceCall('gaji_hist', renderKomisiFeeHistory)" type="text" placeholder="Cari mitra / keterangan..." class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 outline-none">
                             <button id="btnToggleGajiHist" type="button" onclick="toggleKomisiFeeHistoryPanel()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 font-bold text-[11px] inline-flex items-center gap-1.5">
-                                <i class="fa-solid fa-chevron-up"></i><span>Tutup</span>
+                                <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
                             </button>
                         </div>
                     </div>
-                    <div id="gajiHistBodyWrap" class="overflow-x-auto">
+                    <div id="gajiHistBodyWrap" class="hidden overflow-x-auto">
                         <table class="table-fit text-left">
                             <thead class="bg-slate-100 dark:bg-slate-900 text-xs uppercase font-bold text-slate-600 dark:text-slate-300">
                                 <tr>
@@ -603,20 +637,28 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-1.5 stat-cards-compact text-xs">
-                    <div class="kpi-card kpi-tint-emerald">
-                        <div class="kpi-head">
-                            <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#10b981;"></span><span id="title-setor_total" class="kpi-label">Total Setoran Terkonfirmasi</span></span>
-                            <span id="eyeSlot-setor_total"></span>
-                        </div>
-                        <div id="setorSumTotal" class="kpi-val truncate">Rp 0</div>
+                <div class="space-y-1.5">
+                    <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan Setoran <span class="text-[11px] font-semibold text-slate-400">(2 Kartu)</span></span>
+                        <button id="btnToggle-trxSetorCards" type="button" onclick="toggleStatCardsPanel('trxSetorCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
+                        </button>
                     </div>
-                    <div class="kpi-card kpi-tint-blue">
-                        <div class="kpi-head">
-                            <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#3b82f6;"></span><span id="title-setor_count" class="kpi-label">Jumlah Transaksi Setor</span></span>
-                            <span id="eyeSlot-setor_count"></span>
+                    <div id="trxSetorCards" class="hidden grid grid-cols-2 gap-1.5 stat-cards-compact text-xs">
+                        <div class="kpi-card kpi-tint-emerald">
+                            <div class="kpi-head">
+                                <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#10b981;"></span><span id="title-setor_total" class="kpi-label">Total Setoran Terkonfirmasi</span></span>
+                                <span id="eyeSlot-setor_total"></span>
+                            </div>
+                            <div id="setorSumTotal" class="kpi-val truncate">Rp 0</div>
                         </div>
-                        <div id="setorSumCount" class="kpi-val truncate">0 Transaksi</div>
+                        <div class="kpi-card kpi-tint-blue">
+                            <div class="kpi-head">
+                                <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#3b82f6;"></span><span id="title-setor_count" class="kpi-label">Jumlah Transaksi Setor</span></span>
+                                <span id="eyeSlot-setor_count"></span>
+                            </div>
+                            <div id="setorSumCount" class="kpi-val truncate">0 Transaksi</div>
+                        </div>
                     </div>
                 </div>
 
@@ -685,27 +727,35 @@
                     </div>
                 </div>
 
-                <div class="stat-grid-3 stat-cards-compact text-xs">
-                    <div id="rbCard-total" onclick="toggleRbQuickStatus('ALL')" class="kpi-card kpi-tint-emerald" title="Klik untuk tampilkan semua status setor">
-                        <div class="kpi-head">
-                            <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#10b981;"></span><span id="title-rb_total" class="kpi-label">Total Pembayaran</span></span>
-                            <span id="eyeSlot-rb_total" onclick="event.stopPropagation()"></span>
-                        </div>
-                        <div id="rbSumNominal" class="kpi-val truncate">Rp 0</div>
+                <div class="space-y-1.5">
+                    <div class="bg-white dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-600 dark:text-slate-300"><i class="fa-solid fa-chart-pie text-amber-500 mr-1.5"></i>Ringkasan Pembayaran <span class="text-[11px] font-semibold text-slate-400">(3 Kartu)</span></span>
+                        <button id="btnToggle-trxRbCards" type="button" onclick="toggleStatCardsPanel('trxRbCards', this)" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
+                        </button>
                     </div>
-                    <div class="kpi-card kpi-tint-blue">
-                        <div class="kpi-head">
-                            <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#3b82f6;"></span><span id="title-rb_count" class="kpi-label">Jumlah Transaksi</span></span>
-                            <span id="eyeSlot-rb_count"></span>
+                    <div id="trxRbCards" class="hidden stat-grid-3 stat-cards-compact text-xs">
+                        <div id="rbCard-total" onclick="toggleRbQuickStatus('ALL')" class="kpi-card kpi-tint-emerald" title="Klik untuk tampilkan semua status setor">
+                            <div class="kpi-head">
+                                <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#10b981;"></span><span id="title-rb_total" class="kpi-label">Total Pembayaran</span></span>
+                                <span id="eyeSlot-rb_total" onclick="event.stopPropagation()"></span>
+                            </div>
+                            <div id="rbSumNominal" class="kpi-val truncate">Rp 0</div>
                         </div>
-                        <div id="rbSumCount" class="kpi-val truncate">0 Transaksi</div>
-                    </div>
-                    <div id="rbCard-unsettled" onclick="toggleRbQuickStatus('BELUM')" class="kpi-card kpi-tint-amber" title="Klik untuk memfilter pembayaran yang Belum Setor Kantor">
-                        <div class="kpi-head">
-                            <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#cba85c;"></span><span id="title-rb_unsettled" class="kpi-label">Belum Setor Kantor</span></span>
-                            <span id="eyeSlot-rb_unsettled" onclick="event.stopPropagation()"></span>
+                        <div class="kpi-card kpi-tint-blue">
+                            <div class="kpi-head">
+                                <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#3b82f6;"></span><span id="title-rb_count" class="kpi-label">Jumlah Transaksi</span></span>
+                                <span id="eyeSlot-rb_count"></span>
+                            </div>
+                            <div id="rbSumCount" class="kpi-val truncate">0 Transaksi</div>
                         </div>
-                        <div id="rbSumUnsettled" class="kpi-val truncate">Rp 0</div>
+                        <div id="rbCard-unsettled" onclick="toggleRbQuickStatus('BELUM')" class="kpi-card kpi-tint-amber" title="Klik untuk memfilter pembayaran yang Belum Setor Kantor">
+                            <div class="kpi-head">
+                                <span class="kpi-label-wrap"><span class="kpi-dot" style="background:#cba85c;"></span><span id="title-rb_unsettled" class="kpi-label">Belum Setor Kantor</span></span>
+                                <span id="eyeSlot-rb_unsettled" onclick="event.stopPropagation()"></span>
+                            </div>
+                            <div id="rbSumUnsettled" class="kpi-val truncate">Rp 0</div>
+                        </div>
                     </div>
                 </div>
 
@@ -786,11 +836,11 @@
                             <i class="fa-solid fa-sliders"></i><span>Filter Lengkap</span>
                         </button>
                     </div>
-                    <input type="hidden" id="mapStatusFilter" value="AKTIF">
+                    <input type="hidden" id="mapStatusFilter" value="OVERVIEW">
                     <div id="mapFilterExtra" class="hidden grid-cols-2 sm:grid-cols-3 gap-2">
                         <select id="mapAdminFilter" onchange="renderMapLayers()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600"></select>
                         <select id="mapProvFilter" onchange="renderMapLayers()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600"></select>
-                        <select id="mapLayerFilter" onchange="renderMapLayers()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-medium">
+                        <select id="mapLayerFilter" onchange="onMapLayerFilterChange()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-medium">
                             <option value="ALL">Layer: Semua</option>
                             <option value="AREA">Layer: Area Cover</option>
                             <option value="CUST">Layer: Pelanggan</option>
@@ -826,9 +876,15 @@
                 </div>
                 <div class="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[10px] font-bold uppercase tracking-wide text-slate-400"><i class="fa-solid fa-filter text-amber-500 mr-1"></i>Filter Cepat Status Peta</span>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="text-[10px] font-bold uppercase tracking-wide text-slate-400 truncate"><i class="fa-solid fa-filter text-amber-500 mr-1"></i>Filter Cepat Status Peta</span>
+                            <span id="mapQuickActiveBadge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 shrink-0">Semua</span>
+                        </div>
+                        <button id="btnToggleMapQuick" type="button" onclick="toggleMapQuickFilter()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-chevron-down"></i><span>Buka</span>
+                        </button>
                     </div>
-                    <div id="mapStatusQuickChips" class="map-quick-grid"></div>
+                    <div id="mapStatusQuickChips" class="hidden map-quick-grid"></div>
                 </div>
                 <div id="mapContainer" class="w-full h-[550px] rounded-lg z-10"></div>
             </div>
@@ -887,7 +943,7 @@
         </div>
         <div class="sidebar-footer hidden">
             <span>Billing &amp; PSB</span>
-            <span class="font-bold text-amber-500">v3.23</span>
+            <span class="font-bold text-amber-500">v3.25</span>
         </div>
     </nav>
 

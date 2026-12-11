@@ -425,7 +425,10 @@ _registerLazyModuleStubs('modules/maps.js', [
     'batchResolveShortLinks',
     'renderTempDraw',
     'undoDrawPt',
-    'openSaveCoverageModal'
+    'openSaveCoverageModal',
+    'toggleMapQuickFilter',
+    'onMapLayerFilterChange',
+    'applyMapQuickStatus'
 ]);
 
 function isAnyModalOpen() {
@@ -1841,20 +1844,80 @@ function _isModalEditableForm(el) {
     return Boolean(el.querySelector('button[onclick*="save"], button[onclick*="Save"], button[onclick*="simpan"], button[onclick*="Simpan"]'));
 }
 
+const _openModalStack = [];
+let _modalHistoryGuardPushed = false;
+let _modalHistoryPopExpected = 0;
+let _modalHistoryPopTimer = null;
+let _modalGuardSeq = 0;
+
+function _pushModalHistoryGuard() {
+    if (typeof window === 'undefined' || !window.history || typeof window.history.pushState !== 'function') return;
+    if (_modalHistoryGuardPushed) return;
+    try {
+        window.history.pushState({ agmModalGuard: ++_modalGuardSeq }, '');
+        _modalHistoryGuardPushed = true;
+    } catch (e) {}
+}
+
+function _pruneOpenModalStack() {
+    for (let i = _openModalStack.length - 1; i >= 0; i--) {
+        const el = document.getElementById(_openModalStack[i]);
+        if (!el || el.classList.contains('hidden')) {
+            _openModalStack.splice(i, 1);
+        }
+    }
+}
+
+function _getTopVisibleModalId() {
+    _pruneOpenModalStack();
+    if (_openModalStack.length > 0) {
+        return _openModalStack[_openModalStack.length - 1];
+    }
+    for (const mid of _MANAGED_MODAL_IDS) {
+        const el = document.getElementById(mid);
+        if (el && !el.classList.contains('hidden')) return mid;
+    }
+    return null;
+}
+
+function _scheduleModalHistoryCleanup() {
+    clearTimeout(_modalHistoryPopTimer);
+    if (!_modalHistoryGuardPushed) return;
+    _modalHistoryPopTimer = setTimeout(() => {
+        _pruneOpenModalStack();
+        if (_openModalStack.length === 0 && _modalHistoryGuardPushed) {
+            _modalHistoryGuardPushed = false;
+            _modalHistoryPopExpected++;
+            try {
+                window.history.back();
+            } catch (e) {
+                _modalHistoryPopExpected = Math.max(0, _modalHistoryPopExpected - 1);
+            }
+        }
+    }, 60);
+}
+
 function openModal(id) {
     const el = document.getElementById(id);
     if (el) {
+        clearTimeout(_modalHistoryPopTimer);
         el.dataset.dirty = '0';
         el.classList.remove('hidden');
         el.classList.add('flex');
+        const idx = _openModalStack.indexOf(id);
+        if (idx >= 0) _openModalStack.splice(idx, 1);
+        _openModalStack.push(id);
+        _pushModalHistoryGuard();
         _syncBodyModalScrollLock();
     }
 }
 
-function closeModal(id, force = false) {
+function closeModal(id, force = false, fromPopstate = false) {
     const el = document.getElementById(id);
     if (!el) return;
-    if (!force && el.dataset.dirty === '1' && !el.classList.contains('hidden') && _isModalEditableForm(el)) {
+    const isVisible = !el.classList.contains('hidden');
+    if (!force && isVisible && el.dataset.dirty === '1' && _isModalEditableForm(el)) {
+        if (fromPopstate) _pushModalHistoryGuard();
         askConfirm(
             'Perubahan Belum Disimpan',
             'Perubahan belum disimpan. Yakin ingin keluar?',
@@ -1866,7 +1929,17 @@ function closeModal(id, force = false) {
     el.classList.add('hidden');
     el.classList.remove('flex');
     if (id === 'confirmDialog') _confirmCb = null;
+
+    const idx = _openModalStack.indexOf(id);
+    if (idx >= 0) _openModalStack.splice(idx, 1);
+    _pruneOpenModalStack();
     _syncBodyModalScrollLock();
+
+    if (_openModalStack.length > 0) {
+        if (fromPopstate) _pushModalHistoryGuard();
+    } else if (!fromPopstate && _modalHistoryGuardPushed) {
+        _scheduleModalHistoryCleanup();
+    }
 }
 
 if (typeof window !== 'undefined' && !window._agmModalUxBound) {
@@ -1892,12 +1965,20 @@ if (typeof window !== 'undefined' && !window._agmModalUxBound) {
     });
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
-        for (const mid of _MANAGED_MODAL_IDS) {
-            const el = document.getElementById(mid);
-            if (el && !el.classList.contains('hidden')) {
-                closeModal(mid);
-                break;
-            }
+        const topId = _getTopVisibleModalId();
+        if (topId) closeModal(topId);
+    });
+    window.addEventListener('popstate', () => {
+        if (_modalHistoryPopExpected > 0) {
+            _modalHistoryPopExpected--;
+            _pruneOpenModalStack();
+            if (_openModalStack.length > 0) _pushModalHistoryGuard();
+            return;
+        }
+        _modalHistoryGuardPushed = false;
+        const topId = _getTopVisibleModalId();
+        if (topId) {
+            closeModal(topId, false, true);
         }
     });
 }

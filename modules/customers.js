@@ -2,30 +2,16 @@
 // MODUL PELANGGAN, CRUD, FOTO RUMAH & RIWAYAT BAYAR 12 BULAN (modules/customers.js)
 // ============================================================
 
-let _custCardsCollapsed = false;
-
-function _applyCustCardsCollapseUI() {
-    const cardsBox = document.getElementById('customerSummaryCards');
-    const btn = document.getElementById('btnToggleCustCards');
-    if (cardsBox) cardsBox.classList.toggle('hidden', _custCardsCollapsed);
-    if (btn) {
-        btn.innerHTML = _custCardsCollapsed
-            ? '<i class="fa-solid fa-chevron-down"></i><span>Buka</span>'
-            : '<i class="fa-solid fa-chevron-up"></i><span>Tutup</span>';
+function syncCustCardsCollapseFromUser() {
+    if (typeof _applyStatPanelUI === 'function' && typeof getUserTogglePref === 'function') {
+        _applyStatPanelUI('customerSummaryCards', getUserTogglePref('stat_customerSummaryCards', false));
     }
 }
 
-function syncCustCardsCollapseFromUser() {
-    _custCardsCollapsed = typeof getUserTogglePref === 'function'
-        ? getUserTogglePref('panel_custCards', false)
-        : false;
-    _applyCustCardsCollapseUI();
-}
-
 function toggleCustCardsCollapse() {
-    _custCardsCollapsed = !_custCardsCollapsed;
-    if (typeof setUserTogglePref === 'function') setUserTogglePref('panel_custCards', _custCardsCollapsed);
-    _applyCustCardsCollapseUI();
+    if (typeof toggleStatCardsPanel === 'function') {
+        toggleStatCardsPanel('customerSummaryCards');
+    }
 }
 
 function resetCustFilters() {

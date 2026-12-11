@@ -290,6 +290,9 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 6px;
         }
+        .stat-grid-3.hidden {
+            display: none !important;
+        }
         .stat-grid-3 > :nth-child(3) {
             grid-column: span 2 / span 2;
         }
@@ -372,15 +375,15 @@
             #mapContainer {
                 width: 100% !important;
                 height: auto !important;
-                aspect-ratio: 3 / 5;
-                min-height: 500px;
+                aspect-ratio: 3 / 4;
+                min-height: 380px;
             }
         }
         @media (min-width: 641px) {
             #mapContainer {
-                height: 74vh !important;
-                min-height: 620px;
-                max-height: 840px;
+                height: 68vh !important;
+                min-height: 540px;
+                max-height: 760px;
             }
         }
 
@@ -963,6 +966,9 @@
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 6px;
+        }
+        .map-quick-grid.hidden {
+            display: none !important;
         }
         @media (min-width: 640px) {
             .map-quick-grid {

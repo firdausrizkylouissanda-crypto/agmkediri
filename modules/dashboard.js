@@ -517,41 +517,13 @@ function renderDashboard() {
         else btnSetor.classList.add('hidden');
     }
 
-    // Bar setor per masing-masing admin (Superadmin interaktif, Admin Utama Read-Only)
-    const setorBar = document.getElementById('dashAdminSetorBar');
-    if (setorBar) {
-        const pendingAdmins = canViewAllExecutive()
-            ? state.admins.filter(a => a.role !== 'marketing' && Number(a.saldo_belum_setor || 0) > 0)
-            : [];
-        if (pendingAdmins.length > 0) {
-            setorBar.classList.remove('hidden');
-            setorBar.innerHTML = `
-                <div class="flex items-center justify-between gap-2 text-xs">
-                    <span class="font-bold text-emerald-500"><i class="fa-solid fa-hand-holding-dollar mr-1.5"></i>Setoran Admin Menunggu Konfirmasi${isAdminUtama() ? ' (Pantau)' : ''}</span>
-                    <span class="text-[10px] text-slate-400">${pendingAdmins.length} Admin</span>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    ${pendingAdmins.map(a => isSuper() ? `
-                        <button onclick="openSetorKantorQuick('${a.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 shadow transition active:scale-95">
-                            <span>${escapeHtml(a.nama_lengkap)}</span>
-                            <span class="px-1.5 py-0.5 rounded bg-black/20 text-[11px] font-extrabold">${formatStatRupiah(a.saldo_belum_setor)}</span>
-                            <i class="fa-solid fa-check-double text-[10px]"></i>
-                        </button>
-                    ` : `
-                        <span class="px-3 py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-500 text-xs font-bold inline-flex items-center gap-2">
-                            <span>${escapeHtml(a.nama_lengkap)}</span>
-                            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[11px] font-extrabold">${formatStatRupiah(a.saldo_belum_setor)}</span>
-                        </span>
-                    `).join('')}
-                </div>
-            `;
-        } else {
-            setorBar.classList.add('hidden');
-            setorBar.innerHTML = '';
-        }
-    }
-
-    renderAdminPayoutBar('dashAdminPayoutBar', 'dashAdminSetorBar', admFilter);
+    // Satukan seluruh tombol konfirmasi Dashboard (Setoran Admin, Komisi Provider, Fee PSB & Komisi Bulanan) dalam 1 div + toggle tutup/buka
+    const oldPayoutBar = document.getElementById('dashAdminPayoutBar');
+    if (oldPayoutBar) oldPayoutBar.remove();
+    renderAdminPayoutBar('dashAdminSetorBar', 'dashStatsSection', admFilter, {
+        includeSetor: true,
+        collapseKey: 'panel_dashConfirm'
+    });
     renderDashboardPsbMonitor(admFilter, provFilter, q);
 
     // Update judul tabel dinamis, ringkasan jumlah/nominal, dan tombol Quick Filter
@@ -792,12 +764,12 @@ function renderDashboard() {
 
 // ================= MONITOR INPUT PSB BARU, PROSES PSB, TERPASANG & MENUNGGU REG/BAYAR DI DASHBOARD =================
 let _dashPsbSubTab = 'PROSPEK';
-let _dashPsbCollapsed = false;
+let _dashPsbCollapsed = true;
 
 function syncDashPsbCollapseFromUser() {
     _dashPsbCollapsed = typeof getUserTogglePref === 'function'
-        ? getUserTogglePref('panel_dashPsb', false)
-        : false;
+        ? getUserTogglePref('panel_dashPsb', true)
+        : true;
 }
 
 function switchDashPsbSubTab(tabKey) {

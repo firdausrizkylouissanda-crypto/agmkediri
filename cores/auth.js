@@ -198,9 +198,19 @@ const _FILTER_PANEL_IDS = [
     'mapFilterExtra'
 ];
 
+const _STAT_PANEL_IDS = [
+    'dashboardCards',
+    'customerSummaryCards',
+    'marketingSummaryCards',
+    'trxKasCards',
+    'gajiSummaryCards',
+    'trxSetorCards',
+    'trxRbCards'
+];
+
 function _getUserToggleStorageKey() {
     const uid = state.user?.id || 'guest';
-    return `AGM_UI_TOGGLES_V1_${uid}`;
+    return `AGM_UI_TOGGLES_V2_${uid}`;
 }
 
 function getUserTogglePref(key, defaultVal = false) {
@@ -249,14 +259,38 @@ function toggleMobileFilter(panelId, btn) {
     setUserTogglePref(`filter_${panelId}`, isOpening);
 }
 
+function _applyStatPanelUI(panelId, isOpen, btn = null) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    panel.classList.toggle('hidden', !isOpen);
+    const targetBtn = btn || document.getElementById(`btnToggle-${panelId}`) || document.querySelector(`button[onclick*="toggleStatCardsPanel('${panelId}'"]`);
+    if (targetBtn) {
+        targetBtn.innerHTML = isOpen
+            ? '<i class="fa-solid fa-chevron-up"></i><span>Tutup</span>'
+            : '<i class="fa-solid fa-chevron-down"></i><span>Buka</span>';
+    }
+}
+
+function toggleStatCardsPanel(panelId, btn = null) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    const isOpening = panel.classList.contains('hidden');
+    _applyStatPanelUI(panelId, isOpening, btn);
+    setUserTogglePref(`stat_${panelId}`, isOpening);
+}
+
 function applyUserToggleStates() {
     _FILTER_PANEL_IDS.forEach(panelId => {
         const isOpen = getUserTogglePref(`filter_${panelId}`, false);
         _applyFilterPanelUI(panelId, isOpen);
     });
-    if (typeof syncCustCardsCollapseFromUser === 'function') syncCustCardsCollapseFromUser();
+    _STAT_PANEL_IDS.forEach(panelId => {
+        const isOpen = getUserTogglePref(`stat_${panelId}`, false);
+        _applyStatPanelUI(panelId, isOpen);
+    });
     if (typeof syncDashPsbCollapseFromUser === 'function') syncDashPsbCollapseFromUser();
     if (typeof syncKomisiFeeHistoryCollapseFromUser === 'function') syncKomisiFeeHistoryCollapseFromUser();
+    if (typeof syncMapQuickCollapseFromUser === 'function') syncMapQuickCollapseFromUser();
 }
 
 function updateThemeIcon() {

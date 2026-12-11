@@ -18,6 +18,41 @@ let _lastPlottedCustomers = [];
 let _lastNoCoordCustomers = [];
 let _lastPlottedPsb = [];
 let _lastPlottedAreas = [];
+let _mapQuickCollapsed = true;
+
+function applyMapQuickCollapseUI() {
+    const chipsEl = document.getElementById('mapStatusQuickChips');
+    const btn = document.getElementById('btnToggleMapQuick');
+    if (chipsEl) chipsEl.classList.toggle('hidden', _mapQuickCollapsed);
+    if (btn) {
+        btn.innerHTML = _mapQuickCollapsed
+            ? '<i class="fa-solid fa-chevron-down"></i><span>Buka</span>'
+            : '<i class="fa-solid fa-chevron-up"></i><span>Tutup</span>';
+    }
+}
+
+function syncMapQuickCollapseFromUser() {
+    _mapQuickCollapsed = typeof getUserTogglePref === 'function'
+        ? getUserTogglePref('panel_mapQuick', true)
+        : true;
+    applyMapQuickCollapseUI();
+}
+
+function toggleMapQuickFilter() {
+    _mapQuickCollapsed = !_mapQuickCollapsed;
+    if (typeof setUserTogglePref === 'function') {
+        setUserTogglePref('panel_mapQuick', _mapQuickCollapsed);
+    }
+    applyMapQuickCollapseUI();
+    if (leafletMap) {
+        setTimeout(() => leafletMap.invalidateSize(true), 120);
+    }
+}
+
+function onMapLayerFilterChange() {
+    hasFittedMap = false;
+    renderMapLayers();
+}
 
 // ================= PARSER & RESOLVER KOORDINAT GOOGLE MAPS =================
 // Helper inti (parseCoordsFromText, isShortMapsUrl, extractLatLng, resolveShortMapsUrl)
@@ -208,6 +243,8 @@ async function initMapsArea() {
     const btnBatch = document.getElementById('btnBatchResolveMaps');
     if (btnBatch) btnBatch.style.display = isSuper() ? 'inline-flex' : 'none';
 
+    syncMapQuickCollapseFromUser();
+
     setTimeout(() => {
         leafletMap.invalidateSize(true);
         renderMapLayers();
@@ -245,7 +282,7 @@ function resetMapFilters() {
     if (s) s.value = '';
     if (a) a.value = 'ALL';
     if (p) p.value = 'ALL';
-    if (st) st.value = 'AKTIF';
+    if (st) st.value = 'OVERVIEW';
     if (l) l.value = 'ALL';
     if (typeof resetTableLimit === 'function') resetTableLimit('maps_cov');
     hasFittedMap = false;
@@ -272,11 +309,17 @@ function applyMapQuickStatus(statusKey, layerKey = null) {
     const stEl = document.getElementById('mapStatusFilter');
     const lEl = document.getElementById('mapLayerFilter');
     if (layerKey === 'PSB') {
-        if (lEl) lEl.value = lEl.value === 'PSB' ? 'ALL' : 'PSB';
+        if (lEl) {
+            const nextLayer = lEl.value === 'PSB' ? 'ALL' : 'PSB';
+            lEl.value = nextLayer;
+            if (nextLayer === 'ALL' && stEl) stEl.value = 'OVERVIEW';
+        }
     } else {
-        if (stEl) stEl.value = (stEl.value === statusKey && statusKey !== 'AKTIF') ? 'AKTIF' : statusKey;
-        if (lEl && lEl.value === 'AREA') lEl.value = 'ALL';
-        if (lEl && lEl.value === 'PSB') lEl.value = 'ALL';
+        const wasNonCustLayer = Boolean(lEl && (lEl.value === 'AREA' || lEl.value === 'PSB'));
+        if (wasNonCustLayer) lEl.value = 'ALL';
+        if (stEl) {
+            stEl.value = (!wasNonCustLayer && stEl.value === statusKey) ? 'OVERVIEW' : statusKey;
+        }
     }
     hasFittedMap = false;
     renderMapLayers();
@@ -290,9 +333,10 @@ function renderMapLayers() {
 
     const admF = document.getElementById('mapAdminFilter')?.value || 'ALL';
     const provF = document.getElementById('mapProvFilter')?.value || 'ALL';
-    const statusF = document.getElementById('mapStatusFilter')?.value || 'AKTIF';
+    const statusF = document.getElementById('mapStatusFilter')?.value || 'OVERVIEW';
     const layerF = document.getElementById('mapLayerFilter')?.value || 'ALL';
     const q = (document.getElementById('mapSearch')?.value || '').toLowerCase();
+    const shouldPlotPsb = (layerF === 'PSB') || (layerF === 'ALL' && statusF === 'OVERVIEW');
     const bounds = [];
 
     let plottedCustCount = 0;
@@ -346,15 +390,16 @@ function renderMapLayers() {
         const cntPutus = scopedCustAllStatus.filter(c => c.status === 'Putus').length;
         const cntPsb = psbAllScoped.length;
 
+        const isCustLayer = layerF !== 'PSB' && layerF !== 'AREA';
         const chips = [
-            { k: 'AKTIF', lbl: 'Aktif', cnt: cntAktif, dot: '#3b82f6', clr: 'mq-blue', active: statusF === 'AKTIF' && layerF !== 'PSB' },
-            { k: 'UNPAID', lbl: 'Belum Lunas', cnt: cntUnpaid, dot: '#f97316', clr: 'mq-orange', active: statusF === 'UNPAID' && layerF !== 'PSB' },
-            { k: 'Lunas', lbl: 'Lunas', cnt: cntLunas, dot: '#10b981', clr: 'mq-emerald', active: statusF === 'Lunas' && layerF !== 'PSB' },
-            { k: 'Belum Bayar', lbl: 'Belum Bayar', cnt: cntBelum, dot: '#f59e0b', clr: 'mq-amber', active: statusF === 'Belum Bayar' && layerF !== 'PSB' },
-            { k: 'Nunggak', lbl: 'Telat/Nunggak', cnt: cntTelat, dot: '#f43f5e', clr: 'mq-rose', active: statusF === 'Nunggak' && layerF !== 'PSB' },
-            { k: 'Pelanggan Baru', lbl: 'Client Baru', cnt: cntBaru, dot: '#06b6d4', clr: 'mq-cyan', active: statusF === 'Pelanggan Baru' && layerF !== 'PSB' },
+            { k: 'AKTIF', lbl: 'Aktif', cnt: cntAktif, dot: '#3b82f6', clr: 'mq-blue', active: statusF === 'AKTIF' && isCustLayer },
+            { k: 'UNPAID', lbl: 'Belum Lunas', cnt: cntUnpaid, dot: '#f97316', clr: 'mq-orange', active: statusF === 'UNPAID' && isCustLayer },
+            { k: 'Lunas', lbl: 'Lunas', cnt: cntLunas, dot: '#10b981', clr: 'mq-emerald', active: statusF === 'Lunas' && isCustLayer },
+            { k: 'Belum Bayar', lbl: 'Belum Bayar', cnt: cntBelum, dot: '#f59e0b', clr: 'mq-amber', active: statusF === 'Belum Bayar' && isCustLayer },
+            { k: 'Nunggak', lbl: 'Telat/Nunggak', cnt: cntTelat, dot: '#f43f5e', clr: 'mq-rose', active: statusF === 'Nunggak' && isCustLayer },
+            { k: 'Pelanggan Baru', lbl: 'Client Baru', cnt: cntBaru, dot: '#06b6d4', clr: 'mq-cyan', active: statusF === 'Pelanggan Baru' && isCustLayer },
             { k: 'PSB_LAYER', lbl: 'Prospek PSB', cnt: cntPsb, dot: '#a855f7', clr: 'mq-purple', active: layerF === 'PSB' },
-            { k: 'Putus', lbl: 'Putus', cnt: cntPutus, dot: '#94a3b8', clr: 'mq-slate', active: statusF === 'Putus' && layerF !== 'PSB' }
+            { k: 'Putus', lbl: 'Putus', cnt: cntPutus, dot: '#94a3b8', clr: 'mq-slate', active: statusF === 'Putus' && isCustLayer }
         ];
         quickEl.innerHTML = chips.map(ch => {
             const onClick = ch.k === 'PSB_LAYER' ? `applyMapQuickStatus('AKTIF', 'PSB')` : `applyMapQuickStatus('${ch.k}')`;
@@ -366,6 +411,27 @@ function renderMapLayers() {
                 <span class="map-quick-cnt">${ch.cnt}</span>
             </button>`;
         }).join('');
+
+        const badgeEl = document.getElementById('mapQuickActiveBadge');
+        if (badgeEl) {
+            const activeChip = chips.find(ch => ch.active);
+            if (activeChip) {
+                badgeEl.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[10px] font-bold text-amber-600 dark:text-amber-300 shrink-0';
+                badgeEl.innerHTML = `<span style="width:6px;height:6px;border-radius:9999px;background:${activeChip.dot};flex-shrink:0;"></span><span>${activeChip.lbl}</span>`;
+            } else if (layerF === 'AREA') {
+                badgeEl.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[10px] font-bold text-amber-600 dark:text-amber-300 shrink-0';
+                badgeEl.textContent = 'Area Cover';
+            } else if (layerF === 'CUST') {
+                badgeEl.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-500/15 border border-blue-500/30 text-[10px] font-bold text-blue-600 dark:text-blue-300 shrink-0';
+                badgeEl.textContent = 'Pelanggan';
+            } else if (statusF === 'ALL') {
+                badgeEl.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 shrink-0';
+                badgeEl.textContent = 'Semua Pelanggan';
+            } else {
+                badgeEl.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 shrink-0';
+                badgeEl.textContent = 'Semua';
+            }
+        }
     }
 
     if (layerF === 'ALL' || layerF === 'AREA') {
@@ -401,7 +467,7 @@ function renderMapLayers() {
 
     if (layerF === 'ALL' || layerF === 'CUST') {
         const custs = scopedCustAllStatus.filter(c => {
-            if (statusF === 'AKTIF' && c.status === 'Putus') return false;
+            if ((statusF === 'OVERVIEW' || statusF === 'AKTIF') && c.status === 'Putus') return false;
             else if (statusF === 'UNPAID' && (c.status === 'Lunas' || c.status === 'Putus')) return false;
             else if (statusF === 'Nunggak' && !(c.status === 'Nunggak' || c.status === 'Telat Bayar')) return false;
             else if (statusF === 'Belum Bayar' && c.status !== 'Belum Bayar') return false;
@@ -469,7 +535,7 @@ function renderMapLayers() {
         });
     }
 
-    if (layerF === 'ALL' || layerF === 'PSB') {
+    if (shouldPlotPsb) {
         psbAllScoped.forEach(p => {
             const coord = parseCoordsFromText(p.sharelok);
             if (!coord) return;
@@ -515,7 +581,7 @@ function renderMapLayers() {
                 parts.push(`<button type="button" onclick="openNoCoordCustomersModal()" class="px-2 py-0.5 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-500 cursor-pointer transition" title="Klik untuk melihat daftar pelanggan yang belum memiliki titik koordinat"><i class="fa-solid fa-location-crosshairs mr-1"></i>${noCoordCustCount} Tanpa Koordinat</button>`);
             }
         }
-        if ((layerF === 'ALL' && plottedPsbCount > 0) || layerF === 'PSB') {
+        if ((shouldPlotPsb && plottedPsbCount > 0) || layerF === 'PSB') {
             parts.push(`<button type="button" onclick="openMapPsbListModal()" class="px-2 py-0.5 rounded-md bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-400 cursor-pointer transition" title="Klik untuk melihat daftar Prospek PSB di peta"><i class="fa-solid fa-plug-circle-plus mr-1"></i>${plottedPsbCount} Prospek PSB</button>`);
         }
         if (layerF === 'ALL' || layerF === 'AREA') {

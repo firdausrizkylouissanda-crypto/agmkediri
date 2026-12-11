@@ -16,7 +16,7 @@ const _analyticsCharts = {
 
 let _analyticsMonthsRange = 6;
 let _analyticsSelectedMonth = ''; // Format YYYY-MM
-let _analyticsCollapsed = false;
+let _analyticsCollapsed = true;
 let _analyticsToggleUserId = '';
 let _analyticsLastSig = '';
 
@@ -268,8 +268,8 @@ function renderExecutiveAnalytics(force = false) {
     if (state.user.id !== _analyticsToggleUserId) {
         _analyticsToggleUserId = state.user.id;
         _analyticsCollapsed = typeof getUserTogglePref === 'function'
-            ? getUserTogglePref('panel_analytics', false)
-            : false;
+            ? getUserTogglePref('panel_analytics', true)
+            : true;
     }
 
     if (!canViewAllExecutive()) {

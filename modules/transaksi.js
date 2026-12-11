@@ -623,7 +623,7 @@ function renderGajiKomisiTab() {
     renderKomisiFeeHistory();
 }
 
-let _gajiHistCollapsed = false;
+let _gajiHistCollapsed = true;
 
 function _applyKomisiFeeHistoryCollapseUI() {
     const body = document.getElementById('gajiHistBodyWrap');
@@ -638,8 +638,8 @@ function _applyKomisiFeeHistoryCollapseUI() {
 
 function syncKomisiFeeHistoryCollapseFromUser() {
     _gajiHistCollapsed = typeof getUserTogglePref === 'function'
-        ? getUserTogglePref('panel_gajiHist', false)
-        : false;
+        ? getUserTogglePref('panel_gajiHist', true)
+        : true;
     _applyKomisiFeeHistoryCollapseUI();
 }
 
