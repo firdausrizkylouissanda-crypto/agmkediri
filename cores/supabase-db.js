@@ -22,7 +22,6 @@ const state = {
     payments: [],
     prospek: [],
     mapsArea: [],
-    coverAreas: [],
     crmLeads: [],
     _crmTablesReady: true,
     settings: {},
@@ -43,7 +42,6 @@ const stateIndex = {
     prospek: new Map(),
     prospekByPelangganId: new Map(),
     prospekByFeeTrxId: new Map(),
-    coverAreas: new Map(),
     crmLeads: new Map()
 };
 
@@ -89,7 +87,6 @@ function rebuildStateIndexes() {
     stateIndex.prospek = prospById;
     stateIndex.prospekByPelangganId = prospByCust;
     stateIndex.prospekByFeeTrxId = prospByFeeTrx;
-    stateIndex.coverAreas = new Map((state.coverAreas || []).map(a => [a.id, a]));
     stateIndex.crmLeads = new Map((state.crmLeads || []).map(l => [l.id, l]));
 
     if (typeof clearBillingMemoCache === 'function') {
@@ -347,7 +344,7 @@ async function resolveShortMapsUrl(url) {
 }
 
 // ================= LAZY-LOAD MODUL APLIKASI BERAT (ON-DEMAND) =================
-const APP_ASSET_VERSION = '3.36';
+const APP_ASSET_VERSION = '3.37';
 const _appModulePromises = {};
 const _appModuleLoaded = {};
 
@@ -434,6 +431,7 @@ _registerLazyModuleStubs('modules/crm.js', [
 _registerLazyModuleStubs('modules/maps.js', [
     'initMapsArea',
     'focusCustomerOnMap',
+    'focusCoordOnMap',
     'openRouteToCustomer',
     'openRouteToProspek',
     'handleSharelokInput',
@@ -958,16 +956,6 @@ async function loadAllSupabaseData(showLoading = false) {
             const msg = String(err.message || err.details || '');
             return code === '42P01' || code === 'PGRST205' || /does not exist|could not find the table|relation .* does not exist/i.test(msg);
         };
-        const safeFetchCoverAreas = async () => {
-            try {
-                const r = await supabaseClient.from('cover_area_wilayah').select('*').order('kecamatan').order('desa');
-                if (r.error && isMissingCrmTblErr(r.error)) return { data: [], error: null, _missing: true };
-                return r;
-            } catch (e) {
-                if (isMissingCrmTblErr(e)) return { data: [], error: null, _missing: true };
-                return { data: [], error: e };
-            }
-        };
         const safeFetchCrmLeads = async () => {
             try {
                 const r = await fetchAllRows('crm_leads', [{ col: 'updated_at', asc: false }, { col: 'id', asc: true }]);
@@ -990,7 +978,7 @@ async function loadAllSupabaseData(showLoading = false) {
             : supabaseClient.from('riwayat').select('id').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1);
 
         const [
-            rProv, rPkg, rAdm, rCust, rCat, rTrx, rPay, rProsp, rSet, rMap, rHist, rCover, rLeads
+            rProv, rPkg, rAdm, rCust, rCat, rTrx, rPay, rProsp, rSet, rMap, rHist, rLeads
         ] = await Promise.all([
             supabaseClient.from('provider').select('*').order('nama_provider'),
             supabaseClient.from('paket').select('*').order('harga'),
@@ -1006,11 +994,10 @@ async function loadAllSupabaseData(showLoading = false) {
             settingsQuery,
             mapQuery,
             historyQuery,
-            safeFetchCoverAreas(),
             safeFetchCrmLeads()
         ]);
 
-        const firstErr = [rProv, rPkg, rAdm, rCust, rCat, rTrx, rPay, rProsp, rSet, rMap, rHist, rCover, rLeads].find(r => r.error);
+        const firstErr = [rProv, rPkg, rAdm, rCust, rCat, rTrx, rPay, rProsp, rSet, rMap, rHist, rLeads].find(r => r.error);
         if (firstErr) throw firstErr.error;
 
         state.providers = rProv.data || [];
@@ -1021,9 +1008,8 @@ async function loadAllSupabaseData(showLoading = false) {
         state.transactions = rTrx.data || [];
         state.payments = rPay.data || [];
         state.prospek = rProsp.data || [];
-        state.coverAreas = rCover.data || [];
         state.crmLeads = rLeads.data || [];
-        state._crmTablesReady = !(rCover._missing || rLeads._missing);
+        state._crmTablesReady = !rLeads._missing;
         if (needMapsNow) {
             state.mapsArea = rMap.data || [];
             _mapsAreaLoaded = true;
@@ -1129,19 +1115,6 @@ async function reloadSupabaseTables(tableNames = []) {
                 if (r.error) throw r.error;
                 state.mapsArea = r.data || [];
                 _mapsAreaLoaded = true;
-            } else if (name === 'cover_area_wilayah') {
-                const r = await supabaseClient.from('cover_area_wilayah').select('*').order('kecamatan').order('desa');
-                if (r.error) {
-                    const msg = String(r.error.message || '');
-                    if (r.error.code === '42P01' || r.error.code === 'PGRST205' || /does not exist|could not find the table/i.test(msg)) {
-                        state.coverAreas = [];
-                        state._crmTablesReady = false;
-                        return;
-                    }
-                    throw r.error;
-                }
-                state.coverAreas = r.data || [];
-                state._crmTablesReady = true;
             } else if (name === 'crm_leads') {
                 const r = await fetchAllRows('crm_leads', [{ col: 'updated_at', asc: false }, { col: 'id', asc: true }]);
                 if (r.error) {
@@ -1451,7 +1424,6 @@ const BACKUP_TABLES = [
     { name: 'riwayat_bayar_pelanggan', pk: 'id' },
     { name: 'prospek_psb', pk: 'id' },
     { name: 'maps_area', pk: 'id' },
-    { name: 'cover_area_wilayah', pk: 'id' },
     { name: 'crm_leads', pk: 'id' },
     { name: 'riwayat', pk: 'id' }
 ];
@@ -1485,7 +1457,7 @@ async function downloadFullBackupJSON() {
                 // Wajib ORDER BY primary key agar pagination >1000 baris stabil (anti ganda/terlewat)
                 const { data, error } = await fetchAllRows(t.name, [{ col: t.pk, asc: true }]);
                 if (error) {
-                    if ((t.name === 'cover_area_wilayah' || t.name === 'crm_leads') && (error.code === '42P01' || error.code === 'PGRST205' || /does not exist|could not find the table/i.test(String(error.message || '')))) {
+                    if (t.name === 'crm_leads' && (error.code === '42P01' || error.code === 'PGRST205' || /does not exist|could not find the table/i.test(String(error.message || '')))) {
                         return [t.name, []];
                     }
                     throw new Error(`Tabel ${t.name}: ${error.message}`);
@@ -1688,6 +1660,10 @@ function normalizeRestoreRow(tableName, r) {
             if (typeof pts === 'string') {
                 try { pts = JSON.parse(pts); } catch (e) { pts = []; }
             }
+            let pkIds = pick('paket_ids', 'Paket IDs');
+            if (typeof pkIds === 'string') {
+                try { pkIds = JSON.parse(pkIds); } catch (e) { pkIds = []; }
+            }
             return {
                 id: pick('id', 'ID'),
                 name: pick('name', 'Nama Area') || '',
@@ -1699,23 +1675,9 @@ function normalizeRestoreRow(tableName, r) {
                 lat: pick('lat', 'Latitude') !== null ? Number(pick('lat', 'Latitude')) : null,
                 lng: pick('lng', 'Longitude') !== null ? Number(pick('lng', 'Longitude')) : null,
                 radius: Number(pick('radius', 'Radius') || 300),
-                status: pick('status', 'Status') || 'Aktif Ready Port'
+                status: pick('status', 'Status') || 'Aktif Ready Port',
+                paket_ids: Array.isArray(pkIds) ? pkIds : []
             };
-        }
-        case 'cover_area_wilayah': {
-            let pmap = pick('provider_paket_map', 'Provider Paket Map');
-            if (typeof pmap === 'string') {
-                try { pmap = JSON.parse(pmap); } catch (e) { pmap = []; }
-            }
-            return withCreatedAt({
-                id: pick('id', 'ID'),
-                kabupaten: pick('kabupaten', 'Kabupaten') || 'Kediri',
-                kecamatan: pick('kecamatan', 'Kecamatan') || '',
-                desa: pick('desa', 'Desa') || '',
-                status: pick('status', 'Status') || 'Aktif',
-                provider_paket_map: Array.isArray(pmap) ? pmap : [],
-                catatan: pick('catatan', 'Catatan') || ''
-            });
         }
         case 'crm_leads': {
             let pt = pick('provider_tersedia', 'Provider Tersedia');
@@ -1734,6 +1696,9 @@ function normalizeRestoreRow(tableName, r) {
                 desa: pick('desa', 'Desa') || '',
                 alamat_detail: pick('alamat_detail', 'Alamat Detail') || '',
                 sharelok: pick('sharelok', 'Sharelok') || '',
+                latitude: pick('latitude', 'Latitude') !== null ? Number(pick('latitude', 'Latitude')) : null,
+                longitude: pick('longitude', 'Longitude') !== null ? Number(pick('longitude', 'Longitude')) : null,
+                matched_area_names: pick('matched_area_names', 'Matched Area Names') || '',
                 cover_area_id: pick('cover_area_id', 'Cover Area ID'),
                 status_cover: pick('status_cover', 'Status Cover') || 'Belum Tercover',
                 provider_tersedia: Array.isArray(pt) ? pt : [],

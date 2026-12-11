@@ -106,13 +106,16 @@ Deno.serve(async (req) => {
     const provList = Array.isArray(record.provider_tersedia)
       ? record.provider_tersedia.map((p: Record<string, unknown>) => String(p?.nama_provider || '')).filter(Boolean)
       : [];
-    const areaLabel = [record.desa, record.kecamatan ? `Kec. ${record.kecamatan}` : '', record.kabupaten]
-      .filter(Boolean)
-      .join(', ');
+    const areaLabel = String(record.matched_area_names || '').trim()
+      || [record.desa, record.kecamatan ? `Kec. ${record.kecamatan}` : '', record.kabupaten]
+        .filter(Boolean)
+        .join(', ');
     const waLink = waNorm ? `https://wa.me/${encodeURIComponent(waNorm)}` : '';
     const sharelokRaw = String(record.sharelok || '').trim();
     const coordMatch = sharelokRaw.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
-    const mapLink = coordMatch
+    const mapLink = (record.latitude != null && record.longitude != null)
+      ? `https://www.google.com/maps?q=${record.latitude},${record.longitude}`
+      : coordMatch
       ? `https://www.google.com/maps?q=${coordMatch[1]},${coordMatch[2]}`
       : (sharelokRaw.startsWith('http') ? sharelokRaw : '');
 
@@ -121,7 +124,7 @@ Deno.serve(async (req) => {
       '',
       `👤 <b>Calon:</b> ${escapeHtml(record.nama_calon)}`,
       `📱 <b>WA:</b> ${waLink ? `<a href="${waLink}">${escapeHtml(record.nomor_wa)}</a>` : escapeHtml(record.nomor_wa)}`,
-      `🗺️ <b>Area:</b> ${escapeHtml(areaLabel || '-')}`,
+      `🗺️ <b>Area Cover:</b> ${escapeHtml(areaLabel || (mapLink ? 'Sesuai Titik Peta' : '-'))}`,
     ];
     if (record.alamat_detail) {
       lines.push(`🏠 <b>Alamat:</b> ${escapeHtml(record.alamat_detail)}`);

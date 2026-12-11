@@ -8,8 +8,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/tailwind.css?v=3.36">
+    <link rel="stylesheet" href="../css/tailwind.css?v=3.37">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body {
@@ -57,11 +59,18 @@
             align-items: center;
             justify-content: space-between;
             gap: 0.75rem;
-            transition: transform 0.12s ease, border-color 0.12s ease;
+            transition: border-color 0.12s ease, background 0.12s ease;
         }
         .pkg-card:hover {
             border-color: #cbd5e1;
             background: #ffffff;
+        }
+        #cekMapBox {
+            width: 100%;
+            height: 270px;
+            border-radius: 0.85rem;
+            border: 1px solid #cbd5e1;
+            z-index: 1;
         }
         .hp-trap {
             position: absolute;
@@ -91,7 +100,7 @@
             <!-- Loading State -->
             <div id="cekLoading" class="p-8 text-center space-y-2.5 text-slate-500">
                 <div class="inline-block w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
-                <div class="text-xs font-bold">Menyiapkan data area jangkauan...</div>
+                <div class="text-xs font-bold">Menyiapkan peta cek jangkauan...</div>
             </div>
 
             <!-- Error Banner -->
@@ -100,11 +109,11 @@
                 <span id="cekErrorMsg">Terjadi kesalahan.</span>
             </div>
 
-            <!-- Step 1: Form Cek Jangkauan (Lead Gated) -->
+            <!-- Step 1: Form Cek Jangkauan (Lead Gated + Pin Peta GPS) -->
             <form id="cekForm" onsubmit="submitCekJangkauan(event)" class="hidden p-4 sm:p-5 space-y-3.5 text-xs">
                 <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] leading-relaxed font-medium">
-                    <i class="fa-solid fa-wifi text-amber-600 mr-1"></i>
-                    Isi <b>Nama, Nomor WA, dan Lokasi</b> Anda di bawah ini untuk langsung melihat <b>Provider &amp; Daftar Harga Paket</b> yang tersedia di area Anda.
+                    <i class="fa-solid fa-map-pin text-amber-600 mr-1"></i>
+                    Isi <b>Nama, Nomor WA</b>, lalu <b>tandai titik rumah Anda di peta / tekan GPS</b> untuk langsung mengecek <b>Jangkauan Jaringan &amp; Harga Paket</b>.
                 </div>
 
                 <!-- Honeypot anti-bot -->
@@ -113,44 +122,50 @@
                     <input id="fWebsiteHp" type="text" tabindex="-1" autocomplete="off">
                 </div>
 
-                <div>
-                    <label for="fNama" class="block font-bold text-slate-700 mb-1">Nama Lengkap *</label>
-                    <input id="fNama" type="text" required placeholder="Contoh: Budi Santoso" class="cek-input">
-                </div>
-
-                <div>
-                    <label for="fWa" class="block font-bold text-slate-700 mb-1">Nomor WhatsApp Aktif *</label>
-                    <input id="fWa" type="tel" required inputmode="tel" placeholder="Contoh: 081234567890" class="cek-input">
-                    <div class="text-[10px] text-slate-400 mt-1">Digunakan untuk mengirim info pemasangan &amp; promo area Anda.</div>
-                </div>
-
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label for="fKecSelect" class="block font-bold text-slate-700 mb-1">Kecamatan *</label>
-                        <select id="fKecSelect" onchange="onKecChange()" class="cek-input" required></select>
-                        <input id="fKecCustom" type="text" placeholder="Ketik nama Kecamatan..." class="cek-input mt-2 hidden">
+                        <label for="fNama" class="block font-bold text-slate-700 mb-1">Nama Lengkap *</label>
+                        <input id="fNama" type="text" required placeholder="Contoh: Budi Santoso" class="cek-input">
                     </div>
                     <div>
-                        <label for="fDesaSelect" class="block font-bold text-slate-700 mb-1">Desa / Kelurahan *</label>
-                        <select id="fDesaSelect" onchange="onDesaChange()" class="cek-input" required></select>
-                        <input id="fDesaCustom" type="text" placeholder="Ketik nama Desa / Kelurahan..." class="cek-input mt-2 hidden">
+                        <label for="fWa" class="block font-bold text-slate-700 mb-1">Nomor WhatsApp Aktif *</label>
+                        <input id="fWa" type="tel" required inputmode="tel" placeholder="Contoh: 081234567890" class="cek-input">
                     </div>
                 </div>
 
+                <!-- Peta Interaktif -->
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="font-bold text-slate-700">Tandai Lokasi Rumah di Peta *</label>
+                        <div class="flex items-center gap-1.5">
+                            <div class="inline-flex rounded-lg bg-slate-100 border border-slate-300 p-0.5">
+                                <button type="button" id="btnTileStreets" onclick="switchCekTile('STREETS')" class="px-2 py-1 rounded-md gold-gradient text-slate-950 font-bold text-[10px]">Jalan</button>
+                                <button type="button" id="btnTileHybrid" onclick="switchCekTile('HYBRID')" class="px-2 py-1 rounded-md text-slate-600 font-bold text-[10px]">Satelit</button>
+                            </div>
+                            <button type="button" id="btnGpsCek" onclick="ambilGpsPengunjung()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] inline-flex items-center gap-1 shadow">
+                                <i class="fa-solid fa-location-crosshairs"></i> <span>GPS Saya</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="cekMapBox"></div>
+
+                    <div id="fGpsStatus" class="text-[11px] text-slate-600 font-semibold">
+                        <i class="fa-solid fa-hand-pointer text-amber-600 mr-1"></i>Sentuh peta atau geser pin ke lokasi rumah Anda.
+                    </div>
+
+                    <input type="hidden" id="fLat">
+                    <input type="hidden" id="fLng">
+                </div>
+
                 <div>
-                    <label for="fAlamat" class="block font-bold text-slate-700 mb-1">Alamat Detail / Patokan <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                    <label for="fSharelok" class="block font-bold text-slate-700 mb-1">Atau Tempel Koordinat / Link Google Maps</label>
+                    <input id="fSharelok" type="text" oninput="onSharelokManualInput(this.value)" onpaste="setTimeout(() => onSharelokManualInput(this.value), 50)" placeholder="Mis: -7.8215, 112.0123 atau link https://maps.google.com/..." class="cek-input">
+                </div>
+
+                <div>
+                    <label for="fAlamat" class="block font-bold text-slate-700 mb-1">Alamat / Patokan Singkat <span class="text-slate-400 font-normal">(Opsional)</span></label>
                     <input id="fAlamat" type="text" placeholder="Mis: Dusun Krajan RT 02 RW 01, dekat Mushola" class="cek-input">
-                </div>
-
-                <div>
-                    <label for="fSharelok" class="block font-bold text-slate-700 mb-1">Titik Lokasi / Sharelok <span class="text-slate-400 font-normal">(Opsional)</span></label>
-                    <div class="flex gap-2">
-                        <input id="fSharelok" type="text" placeholder="Klik tombol GPS atau tempel link Maps" class="cek-input flex-1 min-w-0">
-                        <button type="button" id="btnGpsCek" onclick="ambilGpsPengunjung()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shrink-0 inline-flex items-center gap-1.5 shadow">
-                            <i class="fa-solid fa-location-crosshairs"></i> <span>GPS</span>
-                        </button>
-                    </div>
-                    <div id="fGpsStatus" class="text-[10px] text-slate-500 mt-1">Dengan menyertakan GPS, pengecekan tiang ODP lebih akurat.</div>
                 </div>
 
                 <button type="submit" id="btnSubmitCek" class="w-full py-3 px-4 rounded-xl gold-gradient text-slate-950 font-extrabold text-sm shadow-lg flex items-center justify-center gap-2">
@@ -181,12 +196,14 @@
         </p>
     </div>
 
-    <script src="../cores/config.js?v=3.36"></script>
+    <script src="../cores/config.js?v=3.37"></script>
     <script>
         let _initData = null;
-        let _areasList = [];
         let _lastResult = null;
         let _lastVisitorData = null;
+        let _cekMap = null;
+        let _cekTileLayer = null;
+        let _cekMarker = null;
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -222,6 +239,131 @@
             return (params.get('ref') || params.get('admin') || '').trim();
         }
 
+        function parseCoordsFromText(text) {
+            const raw = String(text || '').trim();
+            if (!raw) return null;
+            const patterns = [
+                /[!@]3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/i,
+                /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
+                /[?&](?:q|ll|destination|center)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i,
+                /^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/
+            ];
+            for (const rx of patterns) {
+                const m = raw.match(rx);
+                if (m) {
+                    const lat = parseFloat(m[1]);
+                    const lng = parseFloat(m[2]);
+                    if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+                        return { lat, lng };
+                    }
+                }
+            }
+            return null;
+        }
+
+        function initCekLeafletMap(centerLat, centerLng, zoomLevel = 12) {
+            if (_cekMap || typeof L === 'undefined') return;
+            _cekMap = L.map('cekMapBox', { zoomControl: true }).setView([centerLat, centerLng], zoomLevel);
+            switchCekTile('STREETS');
+
+            _cekMap.on('click', (e) => {
+                setSelectedPin(e.latlng.lat, e.latlng.lng, true, 'Titik peta dipilih');
+            });
+
+            setTimeout(() => {
+                if (_cekMap) _cekMap.invalidateSize();
+            }, 250);
+        }
+
+        function switchCekTile(mode) {
+            if (!_cekMap || typeof L === 'undefined') return;
+            if (_cekTileLayer) {
+                _cekMap.removeLayer(_cekTileLayer);
+                _cekTileLayer = null;
+            }
+            const btnS = document.getElementById('btnTileStreets');
+            const btnH = document.getElementById('btnTileHybrid');
+            if (mode === 'HYBRID') {
+                _cekTileLayer = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                    subdomains: ['0', '1', '2', '3'],
+                    maxZoom: 20,
+                    attribution: '&copy; Google'
+                }).addTo(_cekMap);
+                if (btnH) btnH.className = 'px-2 py-1 rounded-md gold-gradient text-slate-950 font-bold text-[10px]';
+                if (btnS) btnS.className = 'px-2 py-1 rounded-md text-slate-600 font-bold text-[10px]';
+            } else {
+                _cekTileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(_cekMap);
+                if (btnS) btnS.className = 'px-2 py-1 rounded-md gold-gradient text-slate-950 font-bold text-[10px]';
+                if (btnH) btnH.className = 'px-2 py-1 rounded-md text-slate-600 font-bold text-[10px]';
+            }
+        }
+
+        function setSelectedPin(lat, lng, updateInput = true, sourceLabel = 'Titik dipilih') {
+            const fLat = Number(lat);
+            const fLng = Number(lng);
+            if (isNaN(fLat) || isNaN(fLng)) return;
+
+            document.getElementById('fLat').value = fLat.toFixed(6);
+            document.getElementById('fLng').value = fLng.toFixed(6);
+            if (updateInput) {
+                document.getElementById('fSharelok').value = `${fLat.toFixed(6)}, ${fLng.toFixed(6)}`;
+            }
+
+            const st = document.getElementById('fGpsStatus');
+            if (st) {
+                st.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>${escapeHtml(sourceLabel)}: ${fLat.toFixed(6)}, ${fLng.toFixed(6)}</span> <span class="text-slate-400 font-normal">(Pin dapat digeser)</span>`;
+            }
+
+            if (_cekMap && typeof L !== 'undefined') {
+                if (!_cekMarker) {
+                    _cekMarker = L.marker([fLat, fLng], { draggable: true }).addTo(_cekMap);
+                    _cekMarker.on('dragend', () => {
+                        const pos = _cekMarker.getLatLng();
+                        setSelectedPin(pos.lat, pos.lng, true, 'Pin digeser');
+                    });
+                } else {
+                    _cekMarker.setLatLng([fLat, fLng]);
+                }
+            }
+        }
+
+        function onSharelokManualInput(val) {
+            const coord = parseCoordsFromText(val);
+            if (coord) {
+                setSelectedPin(coord.lat, coord.lng, false, 'Koordinat terbaca');
+                if (_cekMap) _cekMap.setView([coord.lat, coord.lng], Math.max(_cekMap.getZoom() || 15, 16));
+            }
+        }
+
+        function ambilGpsPengunjung() {
+            const st = document.getElementById('fGpsStatus');
+            const btn = document.getElementById('btnGpsCek');
+            if (!navigator.geolocation) {
+                if (st) st.innerHTML = '<span class="text-rose-600 font-semibold">Browser tidak mendukung GPS otomatis. Silakan sentuh peta langsung.</span>';
+                return;
+            }
+            if (btn) btn.disabled = true;
+            if (st) st.innerHTML = '<span class="text-amber-600 font-semibold"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Mengambil titik GPS Anda...</span>';
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    if (btn) btn.disabled = false;
+                    const lat = pos.coords.latitude;
+                    const lng = pos.coords.longitude;
+                    setSelectedPin(lat, lng, true, 'Lokasi GPS');
+                    if (_cekMap) _cekMap.setView([lat, lng], 17);
+                },
+                () => {
+                    if (btn) btn.disabled = false;
+                    if (st) st.innerHTML = '<span class="text-rose-600 font-semibold">Izin lokasi ditolak / GPS belum aktif. Silakan sentuh langsung peta di atas untuk menandai rumah Anda.</span>';
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+            );
+        }
+
         async function initCekPage() {
             const ref = getRefParam();
             try {
@@ -234,10 +376,10 @@
                 }
 
                 _initData = data;
-                _areasList = Array.isArray(data.areas) ? data.areas : [];
-
                 const comp = data.company || {};
                 const adm = data.admin || {};
+                const mc = data.map_center || { lat: -7.82, lng: 112.01, zoom: 12 };
+
                 document.getElementById('cekCompanyName').textContent = comp.name || 'ARTHA GLOBAL MANDIRI';
                 document.getElementById('cekCompanyTagline').textContent = comp.tagline || 'Cek Jangkauan & Paket WiFi';
                 document.title = `Cek Jangkauan - ${comp.name || 'AGM Kediri'}`;
@@ -249,114 +391,24 @@
                     document.getElementById('cekPageFooter').textContent = `${comp.name || 'AGM Kediri'} • ${comp.address || ''}`;
                 }
 
-                populateKecDropdown();
                 document.getElementById('cekLoading').classList.add('hidden');
                 document.getElementById('cekForm').classList.remove('hidden');
+                initCekLeafletMap(Number(mc.lat || -7.82), Number(mc.lng || 112.01), Number(mc.zoom || 12));
             } catch (err) {
                 console.error('Init Cek Error:', err);
                 document.getElementById('cekLoading').classList.add('hidden');
-                showCekError('Halaman cek jangkauan belum siap atau koneksi terputus. Silakan coba muat ulang beberapa saat lagi.');
+                const msg = String(err?.message || err || '');
+                const isNet = /failed to fetch|networkerror|load failed/i.test(msg);
+                showCekError(isNet
+                    ? 'Koneksi internet terputus. Muat ulang halaman saat sinyal stabil.'
+                    : `Halaman cek jangkauan belum siap di database (${msg}). Pastikan script sql/crm_cover_area_setup.sql sudah dijalankan di Supabase.`);
             }
-        }
-
-        function populateKecDropdown() {
-            const kecSel = document.getElementById('fKecSelect');
-            if (!kecSel) return;
-
-            const kecSet = Array.from(new Set(_areasList.map(a => String(a.kecamatan || '').trim()).filter(Boolean)))
-                .sort((a, b) => a.localeCompare(b, 'id'));
-
-            let html = '<option value="">-- Pilih Kecamatan --</option>';
-            kecSet.forEach(k => {
-                html += `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`;
-            });
-            html += '<option value="__OTHER__">Area saya belum ada di daftar (Ketik Manual)</option>';
-            kecSel.innerHTML = html;
-            onKecChange();
-        }
-
-        function onKecChange() {
-            const kecSel = document.getElementById('fKecSelect');
-            const kecCustom = document.getElementById('fKecCustom');
-            const desaSel = document.getElementById('fDesaSelect');
-            const desaCustom = document.getElementById('fDesaCustom');
-            const val = kecSel?.value || '';
-
-            if (val === '__OTHER__') {
-                kecCustom.classList.remove('hidden');
-                kecCustom.required = true;
-                desaSel.innerHTML = '<option value="__OTHER__">Ketik Manual Nama Desa / Kelurahan</option>';
-                desaSel.value = '__OTHER__';
-                desaCustom.classList.remove('hidden');
-                desaCustom.required = true;
-                return;
-            }
-
-            kecCustom.classList.add('hidden');
-            kecCustom.required = false;
-
-            if (!val) {
-                desaSel.innerHTML = '<option value="">-- Pilih Kecamatan dulu --</option><option value="__OTHER__">Ketik Manual Nama Desa</option>';
-                desaCustom.classList.add('hidden');
-                desaCustom.required = false;
-                return;
-            }
-
-            const matching = _areasList.filter(a => String(a.kecamatan || '').trim().toLowerCase() === val.toLowerCase());
-            let dHtml = '<option value="">-- Pilih Desa / Kelurahan --</option>';
-            matching.forEach(a => {
-                const badge = a.status === 'Segera Hadir' ? ' (Segera Hadir)' : '';
-                dHtml += `<option value="${escapeHtml(a.id)}">${escapeHtml(a.desa)}${badge}</option>`;
-            });
-            dHtml += '<option value="__OTHER__">Desa saya belum ada di daftar (Ketik Manual)</option>';
-            desaSel.innerHTML = dHtml;
-            onDesaChange();
-        }
-
-        function onDesaChange() {
-            const desaSel = document.getElementById('fDesaSelect');
-            const desaCustom = document.getElementById('fDesaCustom');
-            if (desaSel?.value === '__OTHER__') {
-                desaCustom.classList.remove('hidden');
-                desaCustom.required = true;
-            } else {
-                desaCustom.classList.add('hidden');
-                desaCustom.required = false;
-            }
-        }
-
-        function ambilGpsPengunjung() {
-            const st = document.getElementById('fGpsStatus');
-            const inp = document.getElementById('fSharelok');
-            const btn = document.getElementById('btnGpsCek');
-            if (!navigator.geolocation) {
-                if (st) st.innerHTML = '<span class="text-rose-600 font-semibold">Browser Anda tidak mendukung GPS otomatis.</span>';
-                return;
-            }
-            if (btn) btn.disabled = true;
-            if (st) st.innerHTML = '<span class="text-amber-600 font-semibold"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Mengambil titik lokasi GPS...</span>';
-
-            navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                    if (btn) btn.disabled = false;
-                    const lat = pos.coords.latitude.toFixed(6);
-                    const lng = pos.coords.longitude.toFixed(6);
-                    if (inp) inp.value = `${lat}, ${lng}`;
-                    if (st) st.innerHTML = `<span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Koordinat berhasil diambil (${lat}, ${lng})</span>`;
-                },
-                () => {
-                    if (btn) btn.disabled = false;
-                    if (st) st.innerHTML = '<span class="text-rose-600 font-semibold">Izin lokasi ditolak / GPS belum aktif. Anda tetap dapat lanjut cek tanpa GPS.</span>';
-                },
-                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-            );
         }
 
         async function submitCekJangkauan(ev) {
             ev.preventDefault();
             hideCekError();
 
-            // Honeypot check
             if ((document.getElementById('fWebsiteHp')?.value || '').trim() !== '') {
                 return;
             }
@@ -364,44 +416,37 @@
             const nama = (document.getElementById('fNama')?.value || '').trim();
             const waRaw = (document.getElementById('fWa')?.value || '').trim();
             const waNorm = cleanPhone62(waRaw);
-            const kecSelVal = document.getElementById('fKecSelect')?.value || '';
-            const kecText = kecSelVal === '__OTHER__'
-                ? (document.getElementById('fKecCustom')?.value || '').trim()
-                : kecSelVal;
-
-            const desaSelVal = document.getElementById('fDesaSelect')?.value || '';
-            let coverAreaId = null;
-            let desaText = '';
-            if (desaSelVal && desaSelVal !== '__OTHER__') {
-                coverAreaId = desaSelVal;
-                const foundArea = _areasList.find(a => a.id === desaSelVal);
-                desaText = foundArea?.desa || '';
-            } else {
-                desaText = (document.getElementById('fDesaCustom')?.value || '').trim();
-            }
-
+            const sharelokRaw = (document.getElementById('fSharelok')?.value || '').trim();
             const alamat = (document.getElementById('fAlamat')?.value || '').trim();
-            const sharelok = (document.getElementById('fSharelok')?.value || '').trim();
+
+            let lat = parseFloat(document.getElementById('fLat')?.value || '');
+            let lng = parseFloat(document.getElementById('fLng')?.value || '');
+            if (isNaN(lat) || isNaN(lng)) {
+                const parsed = parseCoordsFromText(sharelokRaw);
+                if (parsed) { lat = parsed.lat; lng = parsed.lng; }
+            }
 
             if (nama.length < 2) { showCekError('Masukkan nama lengkap Anda (minimal 2 huruf).'); return; }
             if (waNorm.length < 9 || waNorm.length > 15) { showCekError('Nomor WhatsApp tidak valid. Contoh: 081234567890.'); return; }
-            if (!kecText || !desaText) { showCekError('Kecamatan dan Desa wajib dipilih atau diisi.'); return; }
+            if (isNaN(lat) || isNaN(lng)) {
+                showCekError('Silakan tandai titik lokasi rumah Anda di peta atau tekan tombol "GPS Saya" terlebih dahulu.');
+                return;
+            }
 
             const btn = document.getElementById('btnSubmitCek');
             const origHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Mengecek Jangkauan...</span>';
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Memeriksa Peta Jangkauan...</span>';
 
             try {
                 const { data, error } = await supabaseClient.rpc('agm_public_submit_crm_lead', {
                     p_ref: getRefParam() || null,
                     p_nama: nama,
                     p_nomor_wa: waRaw,
-                    p_cover_area_id: coverAreaId,
-                    p_kecamatan: kecText,
-                    p_desa: desaText,
+                    p_lat: lat,
+                    p_lng: lng,
                     p_alamat_detail: alamat,
-                    p_sharelok: sharelok
+                    p_sharelok: sharelokRaw || `${lat.toFixed(6)}, ${lng.toFixed(6)}`
                 });
                 if (error) throw error;
                 if (!data || !data.ok) {
@@ -410,11 +455,15 @@
                 }
 
                 _lastResult = data;
-                _lastVisitorData = { nama, waRaw, waNorm, kecText, desaText, alamat, sharelok };
+                _lastVisitorData = { nama, waRaw, waNorm, lat, lng, alamat, sharelok: sharelokRaw || `${lat.toFixed(6)}, ${lng.toFixed(6)}` };
                 renderCekResult(data);
             } catch (err) {
                 console.error('Submit Cek Error:', err);
-                showCekError('Koneksi bermasalah saat mengecek jangkauan. Silakan coba lagi.');
+                const msg = String(err?.message || err || '');
+                const isNet = /failed to fetch|networkerror|load failed|timeout/i.test(msg);
+                showCekError(isNet
+                    ? 'Koneksi internet bermasalah saat mengecek jangkauan. Silakan coba lagi.'
+                    : `Gagal mengecek jangkauan: ${msg}`);
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = origHtml;
@@ -431,18 +480,21 @@
 
             const status = data.status_cover || 'Belum Tercover';
             const providers = Array.isArray(data.providers) ? data.providers : [];
+            const matchedAreas = Array.isArray(data.matched_areas) ? data.matched_areas : [];
+            const soonAreas = Array.isArray(data.soon_areas) ? data.soon_areas : [];
             const adm = data.admin || {};
-            const areaLbl = data.area_label || '-';
+            const coordStr = `${Number(data.lat).toFixed(6)}, ${Number(data.lng).toFixed(6)}`;
+            const gmapsLink = `https://www.google.com/maps?q=${Number(data.lat).toFixed(6)},${Number(data.lng).toFixed(6)}`;
 
             if (status === 'Tercover' && providers.length > 0) {
                 banner.className = 'p-3.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900 space-y-1';
                 banner.innerHTML = `
                     <div class="flex items-center gap-2 font-extrabold text-sm text-emerald-700">
                         <i class="fa-solid fa-circle-check text-base"></i>
-                        <span>Selamat! Lokasi Anda TERCOVER</span>
+                        <span>Selamat! Titik Lokasi Anda TERCOVER</span>
                     </div>
-                    <div class="text-xs font-semibold text-emerald-800">Area: ${escapeHtml(areaLbl)}</div>
-                    ${data.area_note ? `<div class="text-[11px] text-emerald-700">${escapeHtml(data.area_note)}</div>` : ''}
+                    <div class="text-xs font-semibold text-emerald-800">Area Cover: ${escapeHtml(matchedAreas.join(', ') || 'Area Terjangkau')}</div>
+                    <div class="text-[11px] text-emerald-700">Koordinat: <b>${escapeHtml(coordStr)}</b></div>
                     <div class="text-[11px] text-emerald-700 pt-0.5">Silakan pilih Provider &amp; Paket di bawah ini untuk langsung terhubung ke Admin kami.</div>
                 `;
 
@@ -483,16 +535,20 @@
                 fallbackWrap.innerHTML = '';
             } else {
                 const isSoon = status === 'Segera Hadir';
+                const nearInfo = (!isSoon && data.nearest_distance_m != null)
+                    ? `<div class="text-[11px] text-amber-800 font-semibold">Jarak ke titik cover terdekat${data.nearest_area_name ? ` (${escapeHtml(data.nearest_area_name)})` : ''}: <b>${Number(data.nearest_distance_m).toLocaleString('id-ID')} meter</b>.</div>`
+                    : '';
                 banner.className = 'p-3.5 rounded-xl border bg-amber-50 border-amber-200 text-amber-900 space-y-1.5';
                 banner.innerHTML = `
                     <div class="flex items-center gap-2 font-extrabold text-sm text-amber-800">
                         <i class="fa-solid ${isSoon ? 'fa-clock' : 'fa-map-location-dot'} text-base"></i>
-                        <span>${isSoon ? 'Area Segera Hadir' : 'Area Belum Masuk Daftar Cover'}</span>
+                        <span>${isSoon ? 'Area Segera Hadir' : 'Titik Lokasi Belum Tercover di Peta'}</span>
                     </div>
-                    <div class="text-xs font-semibold text-amber-900">Area: ${escapeHtml(areaLbl)}</div>
-                    ${data.area_note ? `<div class="text-[11px] text-amber-800">${escapeHtml(data.area_note)}</div>` : ''}
+                    ${soonAreas.length ? `<div class="text-xs font-semibold text-amber-900">Area: ${escapeHtml(soonAreas.join(', '))}</div>` : ''}
+                    <div class="text-[11px] text-amber-800">Koordinat Anda: <b>${escapeHtml(coordStr)}</b></div>
+                    ${nearInfo}
                     <div class="text-[11px] text-amber-800 leading-relaxed">
-                        Data Anda sudah tercatat di <b>Waiting List</b> kami. Apabila ada pengembangan jaringan atau pengecekan titik terdekat oleh teknisi, Admin kami akan segera menghubungi Anda.
+                        Data Anda sudah tersimpan di <b>Waiting List</b> kami. Apabila ada pengembangan jaringan atau pengecekan tarikan kabel oleh teknisi, Admin kami akan segera menghubungi Anda.
                     </div>
                 `;
                 provWrap.innerHTML = '';
@@ -502,9 +558,8 @@
                     `Halo Kak *${adm.nama_lengkap || 'Admin'}*, saya barusan cek jangkauan WiFi AGM Kediri:`,
                     `• Nama: *${_lastVisitorData?.nama || '-'}*`,
                     `• No WA: ${_lastVisitorData?.waRaw || '-'}`,
-                    `• Area: *${areaLbl}*`,
-                    _lastVisitorData?.alamat ? `• Alamat: ${_lastVisitorData.alamat}` : '',
-                    _lastVisitorData?.sharelok ? `• Sharelok: ${_lastVisitorData.sharelok}` : '',
+                    `• Titik Lokasi: ${gmapsLink}`,
+                    _lastVisitorData?.alamat ? `• Alamat/Patokan: ${_lastVisitorData.alamat}` : '',
                     '',
                     'Mohon bantu cek manual apakah titik rumah saya bisa ditarik kabel / masuk daftar tunggu. Terima kasih.'
                 ].filter(Boolean).join('\n');
@@ -529,8 +584,9 @@
             const prov = providers.find(p => p.provider_id === providerId);
             const pk = (prov?.packages || []).find(x => x.id === paketId);
             const adm = _lastResult.admin || {};
+            const matchedAreas = Array.isArray(_lastResult.matched_areas) ? _lastResult.matched_areas : [];
+            const gmapsLink = `https://www.google.com/maps?q=${Number(_lastResult.lat).toFixed(6)},${Number(_lastResult.lng).toFixed(6)}`;
 
-            // Catat minat paket di CRM (non-blocking agar popup WA tidak terblokir browser mobile)
             supabaseClient.rpc('agm_public_select_lead_paket', {
                 p_lead_id: _lastResult.lead_id,
                 p_nomor_wa: _lastVisitorData.waRaw,
@@ -548,9 +604,9 @@
                 `Halo Kak *${adm.nama_lengkap || 'Admin'}*, saya sudah cek jangkauan WiFi dan berminat daftar:`,
                 `• Nama: *${_lastVisitorData.nama}*`,
                 `• No WA: ${_lastVisitorData.waRaw}`,
-                `• Area: *${_lastResult.area_label || '-'}*`,
-                _lastVisitorData.alamat ? `• Alamat: ${_lastVisitorData.alamat}` : '',
-                _lastVisitorData.sharelok ? `• Sharelok: ${_lastVisitorData.sharelok}` : '',
+                matchedAreas.length ? `• Area Cover: *${matchedAreas.join(', ')}*` : '',
+                `• Titik Lokasi: ${gmapsLink}`,
+                _lastVisitorData.alamat ? `• Alamat/Patokan: ${_lastVisitorData.alamat}` : '',
                 `• Provider: *${prov?.nama_provider || '-'}*`,
                 `• Paket Pilihan: *${pk?.nama_paket || '-'}* (${pk?.kecepatan || '-'}) - *${formatRupiah(pk?.harga || 0)}/bln*`,
                 '',
@@ -564,6 +620,9 @@
             hideCekError();
             document.getElementById('cekResultBox').classList.add('hidden');
             document.getElementById('cekForm').classList.remove('hidden');
+            setTimeout(() => {
+                if (_cekMap) _cekMap.invalidateSize();
+            }, 150);
         }
 
         document.addEventListener('DOMContentLoaded', initCekPage);

@@ -27,8 +27,8 @@
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     </noscript>
-    <link rel="stylesheet" href="css/tailwind.css?v=3.36">
-    <link rel="stylesheet" href="css/style.css?v=3.36">
+    <link rel="stylesheet" href="css/tailwind.css?v=3.37">
+    <link rel="stylesheet" href="css/style.css?v=3.37">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen pb-24 text-sm">
 
@@ -401,7 +401,7 @@
             <!-- SUB-PANEL 2: DATABASE CRM LEAD CEK JANGKAUAN -->
             <div id="mktPanel-crm" class="hidden space-y-3">
                 <div id="crmSetupWarningBanner" class="hidden p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-xs font-semibold">
-                    <i class="fa-solid fa-triangle-exclamation mr-1"></i>Tabel <b>cover_area_wilayah</b> &amp; <b>crm_leads</b> belum dibuat di Supabase. Jalankan file <code>sql/crm_cover_area_setup.sql</code> di SQL Editor Supabase terlebih dahulu.
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i>Tabel <b>crm_leads</b> &amp; fungsi validasi <b>maps_area</b> belum dibuat di Supabase. Jalankan file <code>sql/crm_cover_area_setup.sql</code> di SQL Editor Supabase terlebih dahulu.
                 </div>
                 <div class="bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -426,7 +426,7 @@
                     </div>
                     <div class="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs">
                         <div class="flex items-center gap-2">
-                            <input id="crmSearch" oninput="debounceCall('crm', renderCrmLeads)" type="text" placeholder="Cari nama / WA / desa / kecamatan..." class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-xs sm:text-sm">
+                            <input id="crmSearch" oninput="debounceCall('crm', renderCrmLeads)" type="text" placeholder="Cari nama / WA / area / alamat..." class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-xs sm:text-sm">
                             <button type="button" onclick="toggleMobileFilter('crmFilterExtra', this)" class="px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-600 dark:text-amber-300 font-bold text-xs shrink-0 flex items-center gap-1.5">
                                 <i class="fa-solid fa-sliders"></i><span>Filter Lengkap</span>
                             </button>
@@ -1044,7 +1044,7 @@
         </div>
         <div class="sidebar-footer hidden">
             <span>Billing &amp; PSB</span>
-            <span class="font-bold text-amber-500">v3.36</span>
+            <span class="font-bold text-amber-500">v3.37</span>
         </div>
     </nav>
 
@@ -1345,16 +1345,16 @@
     <!-- SUPABASE SDK (Chart.js, Leaflet, SheetJS & html2canvas dimuat on-demand) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- CORES -->
-    <script src="cores/config.js?v=3.36"></script>
-    <script src="cores/supabase-db.js?v=3.36"></script>
-    <script src="cores/auth.js?v=3.36"></script>
+    <script src="cores/config.js?v=3.37"></script>
+    <script src="cores/supabase-db.js?v=3.37"></script>
+    <script src="cores/auth.js?v=3.37"></script>
 
     <!-- MODULES INTI (maps.js, analytics.js, master.js & export.js dimuat lazy on-demand) -->
-    <script src="modules/billing-engine.js?v=3.36"></script>
-    <script src="modules/dashboard.js?v=3.36"></script>
-    <script src="modules/customers.js?v=3.36"></script>
-    <script src="modules/marketing.js?v=3.36"></script>
-    <script src="modules/transaksi.js?v=3.36"></script>
+    <script src="modules/billing-engine.js?v=3.37"></script>
+    <script src="modules/dashboard.js?v=3.37"></script>
+    <script src="modules/customers.js?v=3.37"></script>
+    <script src="modules/marketing.js?v=3.37"></script>
+    <script src="modules/transaksi.js?v=3.37"></script>
     <script>
         if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
             const hadSwController = Boolean(navigator.serviceWorker.controller);

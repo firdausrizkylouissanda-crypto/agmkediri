@@ -1025,6 +1025,70 @@ async function focusCustomerOnMap(customerId) {
     }, 350);
 }
 
+function renderMapAreaPaketSelectorHtml(provId, selectedPaketIds = [], prefix = 'cov') {
+    const provPkgs = (state.packages || []).filter(pk => pk.provider_id === provId);
+    const chosen = new Set(Array.isArray(selectedPaketIds) ? selectedPaketIds : []);
+    const allChecked = chosen.size === 0;
+    const provName = getProviderName(provId);
+    return `
+        <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+            <label class="inline-flex items-center gap-2 font-bold text-emerald-500 cursor-pointer">
+                <input id="${prefix}AllPkgChk" type="checkbox" class="rounded" ${allChecked ? 'checked' : ''} onchange="onMapCovAllPkgToggle('${prefix}', this.checked)">
+                <span>Tampilkan Semua Paket ${escapeHtml(provName !== '-' ? provName : 'Provider Ini')} di Cek Jangkauan</span>
+            </label>
+            <div id="${prefix}PkgListBox" class="${allChecked ? 'hidden' : ''} grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 border-t border-slate-200 dark:border-slate-800 max-h-44 overflow-y-auto">
+                ${provPkgs.length ? provPkgs.map(pk => `
+                    <label class="flex items-center gap-1.5 p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] cursor-pointer">
+                        <input type="checkbox" class="${prefix}PkgChk rounded" value="${pk.id}" ${chosen.has(pk.id) ? 'checked' : ''}>
+                        <span class="truncate"><b>${escapeHtml(pk.nama_paket)}</b> (${formatRupiah(pk.harga)})</span>
+                    </label>
+                `).join('') : '<span class="text-[10px] text-slate-400">Belum ada paket untuk provider ini.</span>'}
+            </div>
+        </div>`;
+}
+
+function onMapCovProvChange(prefix = 'cov') {
+    const provId = document.getElementById(`${prefix}Prov`)?.value || '';
+    const wrap = document.getElementById(`${prefix}PaketWrap`);
+    if (wrap) wrap.innerHTML = renderMapAreaPaketSelectorHtml(provId, [], prefix);
+}
+
+function onMapCovAllPkgToggle(prefix = 'cov', checked = true) {
+    const listBox = document.getElementById(`${prefix}PkgListBox`);
+    if (listBox) listBox.classList.toggle('hidden', checked);
+}
+
+function collectMapCovPaketIds(prefix = 'cov') {
+    const allChk = document.getElementById(`${prefix}AllPkgChk`);
+    if (!allChk || allChk.checked) return [];
+    return Array.from(document.querySelectorAll(`.${prefix}PkgChk:checked`)).map(el => el.value).filter(Boolean);
+}
+
+let _tempLeadFocusMarker = null;
+function focusCoordOnMap(lat, lng, label = 'Titik Lokasi Lead') {
+    const fLat = Number(lat);
+    const fLng = Number(lng);
+    if (isNaN(fLat) || isNaN(fLng)) {
+        showToast('Koordinat lokasi belum valid.', true);
+        return;
+    }
+    if (typeof switchTab === 'function') switchTab('maps');
+    setTimeout(() => {
+        if (leafletMap) {
+            leafletMap.setView([fLat, fLng], 18);
+            if (_tempLeadFocusMarker && mapMainGroup) {
+                try { mapMainGroup.removeLayer(_tempLeadFocusMarker); } catch (e) {}
+            }
+            if (typeof L !== 'undefined') {
+                const targetGroup = mapMainGroup || leafletMap;
+                _tempLeadFocusMarker = L.marker([fLat, fLng]).addTo(targetGroup);
+                _tempLeadFocusMarker.bindPopup(`<b>${escapeHtml(label)}</b><br><span style="font-size:11px;">${fLat.toFixed(6)}, ${fLng.toFixed(6)}</span>`).openPopup();
+            }
+            showToast(`Menampilkan titik lokasi: ${label}`);
+        }
+    }, 350);
+}
+
 // ================= CRUD AREA COVER =================
 function renderCoverageTable(areas, filterSig = '') {
     if (typeof filteredExportData !== 'undefined') filteredExportData.maps = areas;
@@ -1038,10 +1102,21 @@ function renderCoverageTable(areas, filterSig = '') {
     const limit = typeof getTableLimit === 'function' ? getTableLimit('maps_cov', filterSig) : areas.length;
     const visibleAreas = areas.slice(0, limit);
 
-    tbody.innerHTML = visibleAreas.map(a => `
+    tbody.innerHTML = visibleAreas.map(a => {
+        const pkgIds = Array.isArray(a.paket_ids) ? a.paket_ids : [];
+        const pkgBadge = pkgIds.length > 0
+            ? `<span class="text-[10px] text-sky-400 font-semibold">${pkgIds.length} Paket Pilihan</span>`
+            : `<span class="text-[10px] text-emerald-500 font-semibold">Semua Paket</span>`;
+        const radTxt = (String(a.geometry_type || '').toUpperCase() === 'CIRCLE' || String(a.geometry_type || '').toUpperCase() === 'POLYLINE')
+            ? ` • ${Number(a.radius || (String(a.geometry_type).toUpperCase() === 'POLYLINE' ? 150 : 300))}m`
+            : '';
+        return `
         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer" onclick="focusCoverageArea('${a.id}')">
             <td class="p-2 font-bold">${escapeHtml(a.name)}</td>
-            <td class="p-2"><span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 text-[10px] font-bold">${a.geometry_type}</span> • <span class="text-slate-900 dark:text-white font-semibold">${escapeHtml(getProviderName(a.provider_id))}</span></td>
+            <td class="p-2">
+                <div><span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 text-[10px] font-bold">${a.geometry_type}${radTxt}</span> • <span class="text-slate-900 dark:text-white font-semibold">${escapeHtml(getProviderName(a.provider_id))}</span></div>
+                <div>${pkgBadge}</div>
+            </td>
             <td class="p-2 text-emerald-500 font-semibold">${escapeHtml(a.status || 'Aktif')}</td>
             <td class="p-2 text-center" onclick="event.stopPropagation()">
                 ${isSuper() ? `
@@ -1051,8 +1126,8 @@ function renderCoverageTable(areas, filterSig = '') {
                     </div>
                 ` : '-'}
             </td>
-        </tr>
-    `).join('') + (typeof buildLoadMoreRowHTML === 'function' ? buildLoadMoreRowHTML('maps_cov', areas.length, visibleAreas.length, 4, 'renderMapLayers') : '');
+        </tr>`;
+    }).join('') + (typeof buildLoadMoreRowHTML === 'function' ? buildLoadMoreRowHTML('maps_cov', areas.length, visibleAreas.length, 4, 'renderMapLayers') : '');
 }
 
 async function openEditCoverageModal(id) {
@@ -1061,6 +1136,12 @@ async function openEditCoverageModal(id) {
 
     const a = (state.mapsArea || []).find(x => x.id === id);
     if (!a) { renderMapLayers(); showToast('Area cover sudah dihapus oleh admin lain.', true); return; }
+
+    const gTypeUp = String(a.geometry_type || '').toUpperCase();
+    const isRadiusEditable = gTypeUp === 'CIRCLE' || gTypeUp === 'POLYLINE';
+    const defaultRad = gTypeUp === 'POLYLINE' ? 150 : 300;
+    const radLabel = gTypeUp === 'POLYLINE' ? 'Jarak Cover dari Kabel (Meter)' : 'Radius (Meter)';
+    const initProvId = a.provider_id || state.providers[0]?.id || '';
 
     document.getElementById('masterModalTitle').textContent = 'Edit Area Cover';
     document.getElementById('masterModalBody').innerHTML = `
@@ -1071,7 +1152,7 @@ async function openEditCoverageModal(id) {
         <div class="grid grid-cols-2 gap-2">
             <div>
                 <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Provider</label>
-                <select id="editCovProv" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+                <select id="editCovProv" onchange="onMapCovProvChange('editCov')" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
                     ${state.providers.map(p => `<option value="${p.id}" ${a.provider_id === p.id ? 'selected' : ''}>${escapeHtml(p.nama_provider)}</option>`).join('')}
                 </select>
             </div>
@@ -1087,10 +1168,10 @@ async function openEditCoverageModal(id) {
                 <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Warna Garis / Area</label>
                 <input id="editCovColor" type="color" value="${escapeHtml(a.color || '#d4af37')}" class="w-full h-10 rounded-xl cursor-pointer bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 p-1">
             </div>
-            ${String(a.geometry_type || '').toUpperCase() === 'CIRCLE' ? `
+            ${isRadiusEditable ? `
                 <div>
-                    <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Radius (Meter)</label>
-                    <input id="editCovRadius" type="number" value="${Number(a.radius || 300)}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold">
+                    <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">${radLabel}</label>
+                    <input id="editCovRadius" type="number" value="${Number(a.radius || defaultRad)}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold">
                 </div>
             ` : `
                 <div>
@@ -1099,9 +1180,10 @@ async function openEditCoverageModal(id) {
                 </div>
             `}
         </div>
+        <div id="editCovPaketWrap">${renderMapAreaPaketSelectorHtml(initProvId, a.paket_ids || [], 'editCov')}</div>
         <div>
             <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Status Port / Area</label>
-            <input id="editCovStatus" value="${escapeHtml(a.status || 'Aktif Ready Port')}" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+            <input id="editCovStatus" value="${escapeHtml(a.status || 'Aktif Ready Port')}" placeholder="Aktif Ready Port / Segera Hadir / Nonaktif" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
         </div>
         <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
             <button onclick="closeModal('masterModal')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">Batal</button>
@@ -1116,15 +1198,23 @@ async function updateCoverageInSupabase(id) {
     const name = document.getElementById('editCovName')?.value.trim();
     if (!name) { showToast('Nama area wajib diisi!', true); return; }
 
+    const allPkgChk = document.getElementById('editCovAllPkgChk');
+    const selectedPaketIds = collectMapCovPaketIds('editCov');
+    if (allPkgChk && !allPkgChk.checked && selectedPaketIds.length === 0) {
+        showToast('Pilih minimal 1 paket atau centang "Semua Paket"!', true);
+        return;
+    }
+
     const payload = {
         name: name,
         provider_id: document.getElementById('editCovProv')?.value || null,
         admin_id: document.getElementById('editCovAdmin')?.value || null,
         color: document.getElementById('editCovColor')?.value || '#d4af37',
-        status: document.getElementById('editCovStatus')?.value.trim() || 'Aktif Ready Port'
+        status: document.getElementById('editCovStatus')?.value.trim() || 'Aktif Ready Port',
+        paket_ids: selectedPaketIds
     };
     const radEl = document.getElementById('editCovRadius');
-    if (radEl) payload.radius = Number(radEl.value || 300);
+    if (radEl) payload.radius = Math.max(10, Number(radEl.value || 150));
 
     await withWriteLock(async () => {
         if (!(await syncBeforeWrite())) return;
@@ -1136,17 +1226,32 @@ async function updateCoverageInSupabase(id) {
         }
 
         const oldCov = (state.mapsArea || []).find(x => x.id === id);
+        let fallbackNoPaketCol = false;
         try {
-            await dbUpdate('maps_area', id, payload);
+            try {
+                await dbUpdate('maps_area', id, payload);
+            } catch (colErr) {
+                if (/paket_ids/i.test(String(colErr?.message || colErr || ''))) {
+                    fallbackNoPaketCol = true;
+                    const fallbackPayload = { ...payload };
+                    delete fallbackPayload.paket_ids;
+                    await dbUpdate('maps_area', id, fallbackPayload);
+                } else {
+                    throw colErr;
+                }
+            }
             await logAudit('MAPS', 'MAPS_AREA', `Edit area cover ${name}`, oldCov ? {
                 ops: [{ action: 'upsert', table: 'maps_area', row: { ...oldCov } }]
             } : null);
             closeModal('masterModal', true);
             await reloadSupabaseTables(['maps_area']);
             renderMapLayers();
-            showToast(`Area cover "${name}" diperbarui!`);
+            showToast(fallbackNoPaketCol
+                ? `Area "${name}" disimpan (jalankan sql/crm_cover_area_setup.sql agar pilihan Paket ikut tersimpan).`
+                : `Area cover "${name}" diperbarui!`);
         } catch (e) {
             console.error('updateCoverageInSupabase Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal memperbarui area cover.');
         }
     });
 }
@@ -1212,6 +1317,11 @@ function openSaveCoverageModal() {
     if (gType === 'POLYLINE' && drawnPts.length < 2) { showToast('Minimal klik 2 titik untuk Jalur Kabel!', true); return; }
     if (!drawnPts.length) { showToast('Klik minimal 1 titik di peta!', true); return; }
 
+    const initProvId = state.providers[0]?.id || '';
+    const isRad = gType === 'CIRCLE' || gType === 'POLYLINE';
+    const defRad = gType === 'POLYLINE' ? 150 : 300;
+    const radLbl = gType === 'POLYLINE' ? 'Jarak Cover dari Kabel (Meter)' : 'Radius (Meter)';
+
     document.getElementById('masterModalTitle').textContent = 'Simpan Area Cover Baru';
     document.getElementById('masterModalBody').innerHTML = `
         <div>
@@ -1221,7 +1331,7 @@ function openSaveCoverageModal() {
         <div class="grid grid-cols-2 gap-2">
             <div>
                 <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Provider</label>
-                <select id="covProv" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+                <select id="covProv" onchange="onMapCovProvChange('cov')" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
                     ${state.providers.map(p => `<option value="${p.id}">${escapeHtml(p.nama_provider)}</option>`).join('')}
                 </select>
             </div>
@@ -1232,10 +1342,11 @@ function openSaveCoverageModal() {
                 </select>
             </div>
         </div>
-        ${gType === 'CIRCLE' ? `<div><label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Radius (Meter)</label><input id="covRadius" type="number" value="300" placeholder="Radius (meter)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold"></div>` : ''}
+        ${isRad ? `<div><label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">${radLbl}</label><input id="covRadius" type="number" value="${defRad}" placeholder="Radius (meter)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold"></div>` : ''}
+        <div id="covPaketWrap">${renderMapAreaPaketSelectorHtml(initProvId, [], 'cov')}</div>
         <div>
             <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Status Port / Area</label>
-            <input id="covStatus" value="Aktif Ready Port" placeholder="Status Port" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+            <input id="covStatus" value="Aktif Ready Port" placeholder="Aktif Ready Port / Segera Hadir / Nonaktif" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
         </div>
         <button onclick="saveCoverageToSupabase()" class="w-full py-2.5 rounded-xl gold-gradient text-slate-950 font-bold">Simpan ke Supabase</button>
     `;
@@ -1246,6 +1357,14 @@ async function saveCoverageToSupabase() {
     if (!isSuper()) return;
     const name = document.getElementById('covName').value.trim();
     if (!name) { showToast('Nama area wajib diisi!', true); return; }
+
+    const allPkgChk = document.getElementById('covAllPkgChk');
+    const selectedPaketIds = collectMapCovPaketIds('cov');
+    if (allPkgChk && !allPkgChk.checked && selectedPaketIds.length === 0) {
+        showToast('Pilih minimal 1 paket atau centang "Semua Paket"!', true);
+        return;
+    }
+
     const gType = document.getElementById('drawGeoType').value;
     const avgLat = drawnPts.reduce((s, p) => s + p[0], 0) / drawnPts.length;
     const avgLng = drawnPts.reduce((s, p) => s + p[1], 0) / drawnPts.length;
@@ -1253,21 +1372,36 @@ async function saveCoverageToSupabase() {
     await withWriteLock(async () => {
         if (!(await syncBeforeWrite())) return;
 
+        const covId = genId('COV');
+        const insertRow = {
+            id: covId,
+            name: name,
+            provider_id: document.getElementById('covProv').value || null,
+            admin_id: document.getElementById('covAdmin')?.value || state.user.id,
+            geometry_type: gType,
+            color: document.getElementById('drawColor').value || '#d4af37',
+            points: drawnPts,
+            lat: avgLat,
+            lng: avgLng,
+            radius: Math.max(10, Number(document.getElementById('covRadius')?.value || (gType === 'POLYLINE' ? 150 : 300))),
+            status: document.getElementById('covStatus').value.trim() || 'Aktif Ready Port',
+            paket_ids: selectedPaketIds
+        };
+
+        let fallbackNoPaketCol = false;
         try {
-            const covId = genId('COV');
-            await dbInsert('maps_area', {
-                id: covId,
-                name: name,
-                provider_id: document.getElementById('covProv').value || null,
-                admin_id: document.getElementById('covAdmin')?.value || state.user.id,
-                geometry_type: gType,
-                color: document.getElementById('drawColor').value || '#d4af37',
-                points: drawnPts,
-                lat: avgLat,
-                lng: avgLng,
-                radius: Number(document.getElementById('covRadius')?.value || 300),
-                status: document.getElementById('covStatus').value.trim() || 'Aktif Ready Port'
-            });
+            try {
+                await dbInsert('maps_area', insertRow);
+            } catch (colErr) {
+                if (/paket_ids/i.test(String(colErr?.message || colErr || ''))) {
+                    fallbackNoPaketCol = true;
+                    const fallbackRow = { ...insertRow };
+                    delete fallbackRow.paket_ids;
+                    await dbInsert('maps_area', fallbackRow);
+                } else {
+                    throw colErr;
+                }
+            }
             await logAudit('MAPS', 'MAPS_AREA', `Tambah area cover ${name}`, {
                 ops: [{ action: 'delete', table: 'maps_area', id: covId }]
             });
@@ -1275,9 +1409,12 @@ async function saveCoverageToSupabase() {
             toggleDrawAreaMode();
             await reloadSupabaseTables(['maps_area']);
             renderMapLayers();
-            showToast(`Area cover "${name}" tersimpan!`);
+            showToast(fallbackNoPaketCol
+                ? `Area "${name}" tersimpan (jalankan sql/crm_cover_area_setup.sql agar pilihan Paket aktif).`
+                : `Area cover "${name}" tersimpan!`);
         } catch (e) {
             console.error('saveCoverageToSupabase Error:', e);
+            if (typeof notifyWriteError === 'function') notifyWriteError(e, 'Gagal menyimpan area cover.');
         }
     });
 }

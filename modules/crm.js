@@ -211,20 +211,48 @@ function handleCrmCardClick(statusLead, statusCover) {
     renderCrmLeads();
 }
 
+function getCrmLeadAreaDisplay(lead) {
+    if (!lead) return '-';
+    if (lead.matched_area_names && String(lead.matched_area_names).trim()) {
+        return String(lead.matched_area_names).trim();
+    }
+    const legacy = [lead.desa, lead.kecamatan ? `Kec. ${lead.kecamatan}` : ''].filter(Boolean).join(', ');
+    if (legacy) return legacy;
+    if (lead.latitude != null && lead.longitude != null) {
+        return `${Number(lead.latitude).toFixed(5)}, ${Number(lead.longitude).toFixed(5)}`;
+    }
+    return lead.sharelok || '-';
+}
+
+function getCrmLeadCoords(lead) {
+    if (!lead) return null;
+    if (lead.latitude != null && lead.longitude != null) {
+        const lat = Number(lead.latitude);
+        const lng = Number(lead.longitude);
+        if (!isNaN(lat) && !isNaN(lng)) return { lat, lng };
+    }
+    if (lead.sharelok && typeof parseCoordsFromText === 'function') {
+        return parseCoordsFromText(lead.sharelok);
+    }
+    return null;
+}
+
 function buildCrmFollowUpWaUrl(lead) {
     const phone = cleanPhone62(lead.nomor_wa);
-    const areaLbl = [lead.desa, lead.kecamatan ? `Kec. ${lead.kecamatan}` : ''].filter(Boolean).join(', ');
+    const areaLbl = getCrmLeadAreaDisplay(lead);
+    const coord = getCrmLeadCoords(lead);
+    const mapTxt = coord ? `\nTitik Lokasi: https://www.google.com/maps?q=${coord.lat},${coord.lng}` : '';
     const admName = getAdminName(lead.admin_id) || state.user?.nama_lengkap || 'Admin';
     const msg = lead.status_cover === 'Tercover'
         ? [
             `Halo Kak *${lead.nama_calon || ''}*, perkenalkan saya *${admName}* dari *${state.settings?.invCompany || 'AGM Kediri'}*.`,
-            `Terima kasih sudah cek jangkauan untuk area *${areaLbl || '-'}* (Status: *Tercover*${lead.paket_minat_label ? ` • Minat: ${lead.paket_minat_label}` : ''}).`,
+            `Terima kasih sudah cek jangkauan untuk titik lokasi Anda (${areaLbl}) dengan status *Tercover*${lead.paket_minat_label ? ` • Minat: ${lead.paket_minat_label}` : ''}.${mapTxt}`,
             ``,
             `Apakah boleh saya bantu proses pendaftaran & penjadwalan pasang WiFi-nya?`
           ].join('\n')
         : [
             `Halo Kak *${lead.nama_calon || ''}*, saya *${admName}* dari *${state.settings?.invCompany || 'AGM Kediri'}*.`,
-            `Kami menerima data cek jangkauan Anda untuk area *${areaLbl || '-'}*. Mohon share lokasi detail rumah jika berkenan, agar tim teknis kami bisa bantu cek jarak tiang ODP terdekat.`
+            `Kami menerima data cek jangkauan Anda (${areaLbl}).${mapTxt} Tim teknis kami akan bantu cek jarak tiang ODP terdekat di sekitar rumah Anda.`
           ].join('\n');
     return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
 }
@@ -274,7 +302,7 @@ function renderCrmLeads() {
         if ((isMarketing() || isCollector()) && l.admin_id !== state.user.id) return false;
         if (admF !== 'ALL' && l.admin_id !== admF) return false;
         if (q) {
-            const hay = `${l.nama_calon || ''} ${l.nomor_wa || ''} ${l.kecamatan || ''} ${l.desa || ''} ${l.alamat_detail || ''} ${l.paket_minat_label || ''}`.toLowerCase();
+            const hay = `${l.nama_calon || ''} ${l.nomor_wa || ''} ${l.matched_area_names || ''} ${l.kecamatan || ''} ${l.desa || ''} ${l.alamat_detail || ''} ${l.sharelok || ''} ${l.paket_minat_label || ''}`.toLowerCase();
             if (!hay.includes(q)) return false;
         }
         const dt = String(l.created_at || '').slice(0, 10);
@@ -343,7 +371,8 @@ function renderCrmLeads() {
         mobileBox.classList.remove('hidden');
 
         mobileBox.innerHTML = visibleList.map(l => {
-            const areaLbl = [l.desa, l.kecamatan ? `Kec. ${l.kecamatan}` : ''].filter(Boolean).join(', ');
+            const areaLbl = getCrmLeadAreaDisplay(l);
+            const coord = getCrmLeadCoords(l);
             const isLocked = l.status_lead === 'Konversi PSB' || l.status_lead === 'Sudah Diambil';
             const primaryBtns = !isLocked
                 ? `
@@ -352,7 +381,7 @@ function renderCrmLeads() {
                   `
                 : `
                     <a href="${buildCrmFollowUpWaUrl(l)}" target="_blank" class="m-btn-main bg-emerald-600 text-white"><i class="fa-brands fa-whatsapp"></i> Chat WA</a>
-                    <button type="button" onclick="openCrmLeadNoteModal('${l.id}')" class="m-btn-main bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-amber-500"><i class="fa-solid fa-note-sticky"></i> Catatan</button>
+                    ${coord ? `<button type="button" onclick="focusCoordOnMap(${coord.lat}, ${coord.lng}, '${escapeHtml(l.nama_calon || 'Lead')}')" class="m-btn-main bg-purple-600 text-white"><i class="fa-solid fa-map-pin"></i> Maps</button>` : `<button type="button" onclick="openCrmLeadNoteModal('${l.id}')" class="m-btn-main bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-amber-500"><i class="fa-solid fa-note-sticky"></i> Catatan</button>`}
                   `;
             return `
             <div onclick="openCrmLeadQuickSheet('${l.id}')" class="m-card">
@@ -392,9 +421,9 @@ function renderCrmLeads() {
     if (tableWrap) tableWrap.classList.remove('hidden');
 
     tbody.innerHTML = visibleList.map(l => {
-        const areaLbl = [l.desa, l.kecamatan ? `Kec. ${l.kecamatan}` : ''].filter(Boolean).join(', ');
+        const areaLbl = getCrmLeadAreaDisplay(l);
         const isLocked = l.status_lead === 'Konversi PSB' || l.status_lead === 'Sudah Diambil';
-        const coord = l.sharelok && typeof parseCoordsFromText === 'function' ? parseCoordsFromText(l.sharelok) : null;
+        const coord = getCrmLeadCoords(l);
         const mapHref = coord
             ? `https://www.google.com/maps?q=${coord.lat},${coord.lng}`
             : (String(l.sharelok || '').startsWith('http') ? l.sharelok : '');
@@ -406,7 +435,10 @@ function renderCrmLeads() {
                 <div class="text-xs font-semibold text-emerald-500">${escapeHtml(l.nomor_wa || '-')}</div>
                 <div class="text-[11px] text-slate-500 dark:text-slate-300 mt-0.5">${escapeHtml(areaLbl || '-')}</div>
                 ${l.alamat_detail ? `<div class="text-[10px] text-slate-400">${escapeHtml(l.alamat_detail)}</div>` : ''}
-                ${mapHref ? `<a href="${escapeHtml(mapHref)}" target="_blank" class="inline-block mt-0.5 text-[10px] text-blue-400 hover:underline font-semibold"><i class="fa-solid fa-location-dot mr-0.5"></i>Buka Sharelok</a>` : ''}
+                <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                    ${mapHref ? `<a href="${escapeHtml(mapHref)}" target="_blank" class="text-[10px] text-blue-400 hover:underline font-semibold"><i class="fa-solid fa-location-dot mr-0.5"></i>Google Maps</a>` : ''}
+                    ${coord ? `<button type="button" onclick="focusCoordOnMap(${coord.lat}, ${coord.lng}, '${escapeHtml(l.nama_calon || 'Lead')}')" class="text-[10px] text-purple-400 hover:underline font-semibold"><i class="fa-solid fa-map-pin mr-0.5"></i>Maps ApkWeb</button>` : ''}
+                </div>
                 <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(l.waktu_wib || formatDateID(String(l.created_at || '').slice(0, 10)))}</div>
             </td>
             <td class="p-2.5 align-top space-y-1">
@@ -515,7 +547,16 @@ function openCrmLeadQuickSheet(leadId) {
             onClick: () => deleteCrmLead(l.id)
         });
     }
-    const areaLbl = [l.desa, l.kecamatan].filter(Boolean).join(', ');
+    const coord = getCrmLeadCoords(l);
+    if (coord) {
+        items.push({
+            label: 'Lihat Titik di Maps ApkWeb',
+            icon: 'fa-solid fa-map-pin',
+            icoBg: 'bg-purple-500/15 text-purple-400',
+            onClick: () => focusCoordOnMap(coord.lat, coord.lng, l.nama_calon || 'Lead')
+        });
+    }
+    const areaLbl = getCrmLeadAreaDisplay(l);
     openRowActionSheet(l.nama_calon || 'CRM Lead', `${l.nomor_wa || '-'} • ${areaLbl || '-'}`, items);
 }
 
@@ -547,7 +588,7 @@ function openCrmLeadNoteModal(leadId) {
     document.getElementById('masterModalBody').innerHTML = `
         <div class="space-y-3 text-xs">
             <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px]">
-                <div><b>WA:</b> ${escapeHtml(l.nomor_wa || '-')} • <b>Area:</b> ${escapeHtml([l.desa, l.kecamatan].filter(Boolean).join(', ') || '-')}</div>
+                <div><b>WA:</b> ${escapeHtml(l.nomor_wa || '-')} • <b>Area:</b> ${escapeHtml(getCrmLeadAreaDisplay(l))}</div>
                 <div><b>Status Cover:</b> ${escapeHtml(l.status_cover || '-')}</div>
             </div>
             <div>
@@ -670,13 +711,13 @@ async function openProspekFromLead(leadId) {
 
         const addrParts = [
             l.alamat_detail || '',
-            l.desa || '',
-            l.kecamatan ? `Kec. ${l.kecamatan}` : '',
-            l.kabupaten || ''
+            l.matched_area_names ? `(${l.matched_area_names})` : [l.desa, l.kecamatan ? `Kec. ${l.kecamatan}` : ''].filter(Boolean).join(', ')
         ].filter(Boolean);
-        setV('pAlamat', typeof toTitleCaseText === 'function' ? toTitleCaseText(addrParts.join(', ')) : addrParts.join(', '));
-        setV('pSharelok', l.sharelok || '');
-        if (l.sharelok && typeof handleSharelokInput === 'function') {
+        setV('pAlamat', typeof toTitleCaseText === 'function' ? toTitleCaseText(addrParts.join(' ')) : addrParts.join(' '));
+        const coord = getCrmLeadCoords(l);
+        const sharelokStr = l.sharelok || (coord ? `${coord.lat.toFixed(6)}, ${coord.lng.toFixed(6)}` : '');
+        setV('pSharelok', sharelokStr);
+        if (sharelokStr && typeof handleSharelokInput === 'function') {
             handleSharelokInput('pSharelok', 'pCoordStatus', null, null, true);
         }
 

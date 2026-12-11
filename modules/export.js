@@ -103,15 +103,15 @@ async function exportFilteredExcel(sourceKey) {
         sheetName = 'CRM_Lead';
         rows = list.map((l, i) => {
             const provs = Array.isArray(l.provider_tersedia) ? l.provider_tersedia.map(p => p.nama_provider).filter(Boolean).join(', ') : '-';
+            const coordStr = (l.latitude != null && l.longitude != null) ? `${l.latitude}, ${l.longitude}` : (l.sharelok || '-');
             return {
                 'No': i + 1,
                 'Waktu Cek': l.waktu_wib || formatDateID(String(l.created_at || '').slice(0, 10)),
                 'Nama Calon': l.nama_calon || '-',
                 'Nomor WA': l.nomor_wa || '-',
-                'Kecamatan': l.kecamatan || '-',
-                'Desa / Kelurahan': l.desa || '-',
-                'Alamat Detail': l.alamat_detail || '-',
-                'Sharelok': l.sharelok || '-',
+                'Area Cover Cocok': l.matched_area_names || [l.desa, l.kecamatan].filter(Boolean).join(', ') || '-',
+                'Alamat / Patokan': l.alamat_detail || '-',
+                'Koordinat / Sharelok': coordStr,
                 'Status Area': l.status_cover || '-',
                 'Provider Tersedia': provs || '-',
                 'Paket Minat': l.paket_minat_label || '-',
@@ -237,25 +237,6 @@ async function exportFilteredExcel(sourceKey) {
                 'Jenis': c.jenis || '-',
                 'Nama Kategori': c.nama_kategori || '-'
             }));
-        } else if (activeMasterSub === 'coverareas') {
-            filePrefix = 'Master-Cover-Area';
-            sheetName = 'Cover_Area';
-            rows = list.map((a, i) => {
-                const pmap = Array.isArray(a.provider_paket_map) ? a.provider_paket_map : [];
-                const provStr = pmap.map(m => {
-                    const pn = getProviderName(m.provider_id);
-                    return m.all_packages !== false ? `${pn} (Semua Paket)` : `${pn} (${(m.paket_ids || []).length} Paket)`;
-                }).join('; ');
-                return {
-                    'No': i + 1,
-                    'Kabupaten': a.kabupaten || '-',
-                    'Kecamatan': a.kecamatan || '-',
-                    'Desa / Kelurahan': a.desa || '-',
-                    'Status': a.status || 'Aktif',
-                    'Provider & Paket': provStr || '-',
-                    'Catatan': a.catatan || '-'
-                };
-            });
         } else if (activeMasterSub === 'riwayat') {
             filePrefix = 'Master-Riwayat';
             sheetName = 'Riwayat_Audit';
@@ -277,6 +258,7 @@ async function exportFilteredExcel(sourceKey) {
             'Nama Area': a.name || '-',
             'Tipe Geometri': a.geometry_type || '-',
             'Provider': getProviderName(a.provider_id),
+            'Paket Cover': (Array.isArray(a.paket_ids) && a.paket_ids.length > 0) ? `${a.paket_ids.length} Paket Pilihan` : 'Semua Paket',
             'Admin Wilayah': getAdminName(a.admin_id),
             'Status': a.status || 'Aktif',
             'Latitude': a.lat ?? '',
