@@ -382,6 +382,52 @@
                 max-height: 760px;
             }
         }
+        /* Floating semi-transparent Draw Controls inside Maps container */
+        .map-stage-wrap {
+            position: relative;
+            z-index: 1;
+            isolation: isolate;
+            border-radius: 0.65rem;
+            overflow: hidden;
+        }
+        .map-float-draw-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 500;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(212, 175, 55, 0.65);
+            color: #fde68a;
+            box-shadow: 0 4px 14px rgba(2, 6, 23, 0.35);
+            transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+        }
+        .map-float-draw-btn:hover {
+            background: rgba(15, 23, 42, 0.88);
+            border-color: rgba(245, 208, 92, 0.9);
+        }
+        .map-float-draw-btn.is-drawing {
+            background: rgba(190, 18, 60, 0.82);
+            border-color: rgba(251, 113, 133, 0.85);
+            color: #ffffff;
+        }
+        .map-float-draw-btn.is-drawing:hover {
+            background: rgba(190, 18, 60, 0.94);
+        }
+        .map-float-toolbar {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            z-index: 500;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            color: #f8fafc;
+            box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+        }
 
         /* ================= QUIET FINTECH UI/UX UPGRADE (SIDEBAR DESKTOP, FLOATING NAV, KPI & MOBILE CARD) ================= */
 

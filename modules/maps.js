@@ -248,7 +248,20 @@ async function initMapsArea() {
     }
 
     const btnDraw = document.getElementById('btnToggleDrawMap');
-    if (btnDraw) btnDraw.style.display = isSuper() ? 'inline-flex' : 'none';
+    if (btnDraw) {
+        btnDraw.style.display = isSuper() ? 'inline-flex' : 'none';
+        if (typeof L !== 'undefined' && !btnDraw._lPropDisabled) {
+            L.DomEvent.disableClickPropagation(btnDraw);
+            L.DomEvent.disableScrollPropagation(btnDraw);
+            btnDraw._lPropDisabled = true;
+        }
+    }
+    const drawToolbar = document.getElementById('mapDrawToolbar');
+    if (drawToolbar && typeof L !== 'undefined' && !drawToolbar._lPropDisabled) {
+        L.DomEvent.disableClickPropagation(drawToolbar);
+        L.DomEvent.disableScrollPropagation(drawToolbar);
+        drawToolbar._lPropDisabled = true;
+    }
 
     const btnBatch = document.getElementById('btnBatchResolveMaps');
     if (btnBatch) btnBatch.style.display = isSuper() ? 'inline-flex' : 'none';
@@ -1285,8 +1298,12 @@ function toggleDrawAreaMode() {
     isDrawingArea = !isDrawingArea;
     drawnPts = [];
     renderTempDraw();
-    document.getElementById('mapDrawToolbar').classList.toggle('hidden', !isDrawingArea);
-    document.getElementById('btnDrawLabel').textContent = isDrawingArea ? 'Batal Gambar' : 'Gambar Area';
+    const toolbar = document.getElementById('mapDrawToolbar');
+    const btnDraw = document.getElementById('btnToggleDrawMap');
+    const lbl = document.getElementById('btnDrawLabel');
+    if (toolbar) toolbar.classList.toggle('hidden', !isDrawingArea);
+    if (btnDraw) btnDraw.classList.toggle('is-drawing', isDrawingArea);
+    if (lbl) lbl.textContent = isDrawingArea ? 'Batal Gambar' : 'Gambar Area';
     if (isDrawingArea) showToast('Klik titik-titik di peta untuk menggambar area cover.');
 }
 

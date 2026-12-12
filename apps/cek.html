@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/tailwind.css?v=3.37">
+    <link rel="stylesheet" href="../css/tailwind.css?v=3.38">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -17,60 +17,231 @@
         body {
             font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             font-variant-numeric: tabular-nums;
-            background: linear-gradient(160deg, #0b1426 0%, #13223d 55%, #0b1426 100%);
+            background:
+                radial-gradient(circle at 18% 10%, rgba(212, 175, 55, 0.16), transparent 42%),
+                radial-gradient(circle at 86% 24%, rgba(56, 189, 248, 0.12), transparent 40%),
+                linear-gradient(165deg, #091121 0%, #101e36 52%, #0a1222 100%);
             min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
         }
-        .navy-gradient {
-            background: linear-gradient(135deg, #162442 0%, #243b67 100%);
+        .navy-hero {
+            background:
+                radial-gradient(circle at 50% -20%, rgba(241, 211, 122, 0.22), transparent 62%),
+                linear-gradient(145deg, #12203b 0%, #1d3258 60%, #152544 100%);
         }
         .gold-gradient {
             background: linear-gradient(135deg, #d4af37 0%, #f1d37a 50%, #c79a2b 100%);
         }
-        .cek-card {
-            background: #ffffff;
+        .cek-shell {
+            background: #f8fafc;
             color: #0f172a;
-            border-radius: 1.25rem;
-            box-shadow: 0 20px 50px rgba(2, 6, 23, 0.45);
+            border-radius: 1.4rem;
+            box-shadow: 0 24px 60px rgba(2, 6, 23, 0.55);
             overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .cek-section-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+            padding: 0.95rem;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        .step-num {
+            width: 1.35rem;
+            height: 1.35rem;
+            border-radius: 9999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.68rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #d4af37 0%, #e9c96a 100%);
+            color: #0f172a;
+            flex-shrink: 0;
+        }
+        .cek-field-wrap {
+            position: relative;
+        }
+        .cek-field-ico {
+            position: absolute;
+            left: 0.85rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 0.85rem;
+            pointer-events: none;
         }
         .cek-input {
             width: 100%;
-            padding: 0.7rem 0.85rem;
-            border-radius: 0.75rem;
-            background: #f1f5f9;
-            border: 1px solid #cbd5e1;
+            min-height: 44px;
+            padding: 0.65rem 0.85rem;
+            border-radius: 0.8rem;
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
             color: #0f172a;
             font-size: 0.875rem;
             font-weight: 600;
             outline: none;
-            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        }
+        .cek-input.has-ico {
+            padding-left: 2.35rem;
         }
         .cek-input:focus {
             border-color: #d4af37;
-            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.22);
             background: #ffffff;
         }
-        .pkg-card {
+        .cek-stepper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .cek-step-pill {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.45rem 0.6rem;
+            border-radius: 0.75rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #64748b;
+            background: #f1f5f9;
             border: 1px solid #e2e8f0;
-            border-radius: 0.9rem;
-            padding: 0.85rem;
-            background: #f8fafc;
+            transition: all 0.18s ease;
+        }
+        .cek-step-pill.is-active {
+            background: #fef9e7;
+            border-color: #d4af37;
+            color: #926812;
+        }
+        .cek-step-pill.is-done {
+            background: #ecfdf5;
+            border-color: #6ee7b7;
+            color: #047857;
+        }
+        /* Map Lebar 3 : Tinggi 4 + Floating Frosted Controls */
+        .cek-map-stage {
+            position: relative;
+            z-index: 1;
+            isolation: isolate;
+            border-radius: 1rem;
+            overflow: hidden;
+            border: 1.5px solid #cbd5e1;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+        }
+        #cekMapBox {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 3 / 4;
+            min-height: 360px;
+            max-height: 620px;
+            z-index: 1;
+        }
+        .cek-map-tile-bar {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 500;
+            display: inline-flex;
+            gap: 2px;
+            padding: 3px;
+            border-radius: 0.75rem;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 4px 14px rgba(2, 6, 23, 0.35);
+        }
+        .cek-tile-btn {
+            padding: 5px 10px;
+            border-radius: 0.55rem;
+            font-size: 11px;
+            font-weight: 700;
+            color: #cbd5e1;
+            transition: all 0.15s ease;
+        }
+        .cek-tile-btn.active {
+            background: linear-gradient(135deg, #d4af37 0%, #f1d37a 100%);
+            color: #0f172a;
+        }
+        .cek-map-gps-btn {
+            position: absolute;
+            bottom: 12px;
+            right: 10px;
+            z-index: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 13px;
+            border-radius: 0.85rem;
+            background: rgba(5, 150, 105, 0.88);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(167, 243, 208, 0.5);
+            color: #ffffff;
+            font-size: 11.5px;
+            font-weight: 800;
+            box-shadow: 0 6px 18px rgba(2, 6, 23, 0.35);
+            transition: background 0.15s ease, transform 0.12s ease;
+        }
+        .cek-map-gps-btn:hover {
+            background: rgba(4, 120, 87, 0.96);
+        }
+        .cek-map-gps-btn:active {
+            transform: scale(0.97);
+        }
+        .cek-map-hint-pill {
+            position: absolute;
+            bottom: 12px;
+            left: 10px;
+            right: 115px;
+            z-index: 500;
+            padding: 6px 10px;
+            border-radius: 0.75rem;
+            background: rgba(15, 23, 42, 0.74);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #f8fafc;
+            font-size: 10.5px;
+            font-weight: 600;
+            line-height: 1.3;
+            pointer-events: none;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .cek-map-hint-pill.is-pinned {
+            border-color: rgba(52, 211, 153, 0.6);
+            color: #a7f3d0;
+        }
+        .pkg-card {
+            border: 1.5px solid #e2e8f0;
+            border-radius: 0.95rem;
+            padding: 0.9rem;
+            background: #ffffff;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 0.75rem;
-            transition: border-color 0.12s ease, background 0.12s ease;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
         }
         .pkg-card:hover {
-            border-color: #cbd5e1;
-            background: #ffffff;
+            border-color: #d4af37;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
         }
-        #cekMapBox {
-            width: 100%;
-            height: 270px;
-            border-radius: 0.85rem;
-            border: 1px solid #cbd5e1;
-            z-index: 1;
+        .cta-btn {
+            min-height: 48px;
+            transition: transform 0.12s ease, box-shadow 0.15s ease;
+        }
+        .cta-btn:active {
+            transform: scale(0.99);
         }
         .hp-trap {
             position: absolute;
@@ -82,24 +253,38 @@
         }
     </style>
 </head>
-<body class="text-slate-100 py-5 px-3 sm:px-4">
+<body class="text-slate-100 py-4 sm:py-6 px-3 sm:px-4">
 
-    <div class="max-w-lg mx-auto space-y-4">
-        <div class="cek-card">
+    <div class="max-w-lg mx-auto space-y-3.5">
+        <div class="cek-shell">
             <!-- Header Brand -->
-            <div class="navy-gradient px-5 py-5 text-white text-center relative">
-                <img src="../assets/logo.png" alt="Logo AGM" class="h-12 w-12 mx-auto mb-2 rounded-xl bg-white p-1 object-contain shadow" onerror="this.style.display='none'">
+            <div class="navy-hero px-5 pt-5 pb-4 text-white text-center relative">
+                <div class="w-14 h-14 mx-auto mb-2.5 rounded-2xl bg-white p-1.5 shadow-lg flex items-center justify-center">
+                    <img src="../assets/logo.png" alt="Logo AGM" class="w-full h-full object-contain" onerror="this.parentElement.style.display='none'">
+                </div>
                 <h1 id="cekCompanyName" class="text-base sm:text-lg font-extrabold tracking-wide uppercase">ARTHA GLOBAL MANDIRI</h1>
-                <p id="cekCompanyTagline" class="text-xs text-amber-300 font-semibold mt-0.5">Cek Jangkauan &amp; Paket WiFi Fiber Optik</p>
+                <p id="cekCompanyTagline" class="text-xs text-amber-300 font-semibold mt-0.5">Cek Jangkauan &amp; Harga Paket WiFi Fiber Optik</p>
                 <div id="cekAdminBadgeWrap" class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-bold text-slate-100">
-                    <i class="fa-solid fa-user-shield text-amber-400"></i>
+                    <i class="fa-solid fa-circle-check text-emerald-400"></i>
                     <span id="cekAdminBadgeText">Memuat petugas area...</span>
                 </div>
             </div>
 
+            <!-- 2-Step Progress Indicator -->
+            <div class="cek-stepper">
+                <div id="stepPill1" class="cek-step-pill is-active">
+                    <i class="fa-solid fa-map-pin"></i>
+                    <span>1. Data &amp; Titik Peta</span>
+                </div>
+                <div id="stepPill2" class="cek-step-pill">
+                    <i class="fa-solid fa-wifi"></i>
+                    <span>2. Hasil &amp; Harga Paket</span>
+                </div>
+            </div>
+
             <!-- Loading State -->
-            <div id="cekLoading" class="p-8 text-center space-y-2.5 text-slate-500">
-                <div class="inline-block w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+            <div id="cekLoading" class="p-10 text-center space-y-3 text-slate-500 bg-white">
+                <div class="inline-block w-9 h-9 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
                 <div class="text-xs font-bold">Menyiapkan peta cek jangkauan...</div>
             </div>
 
@@ -109,81 +294,124 @@
                 <span id="cekErrorMsg">Terjadi kesalahan.</span>
             </div>
 
-            <!-- Step 1: Form Cek Jangkauan (Lead Gated + Pin Peta GPS) -->
-            <form id="cekForm" onsubmit="submitCekJangkauan(event)" class="hidden p-4 sm:p-5 space-y-3.5 text-xs">
-                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] leading-relaxed font-medium">
-                    <i class="fa-solid fa-map-pin text-amber-600 mr-1"></i>
-                    Isi <b>Nama, Nomor WA</b>, lalu <b>tandai titik rumah Anda di peta / tekan GPS</b> untuk langsung mengecek <b>Jangkauan Jaringan &amp; Harga Paket</b>.
-                </div>
-
+            <!-- Step 1: Form Cek Jangkauan -->
+            <form id="cekForm" onsubmit="submitCekJangkauan(event)" class="hidden p-3.5 sm:p-4 space-y-3.5 text-xs">
                 <!-- Honeypot anti-bot -->
                 <div class="hp-trap" aria-hidden="true">
                     <label for="fWebsiteHp">Website</label>
                     <input id="fWebsiteHp" type="text" tabindex="-1" autocomplete="off">
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label for="fNama" class="block font-bold text-slate-700 mb-1">Nama Lengkap *</label>
-                        <input id="fNama" type="text" required placeholder="Contoh: Budi Santoso" class="cek-input">
+                <!-- Card 1: Data Kontak -->
+                <div class="cek-section-card space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="step-num">1</span>
+                        <div>
+                            <div class="font-extrabold text-slate-800 text-xs">Data Kontak Anda</div>
+                            <div class="text-[10.5px] text-slate-500">Digunakan untuk mengirim info pemasangan &amp; promo area Anda</div>
+                        </div>
                     </div>
-                    <div>
-                        <label for="fWa" class="block font-bold text-slate-700 mb-1">Nomor WhatsApp Aktif *</label>
-                        <input id="fWa" type="tel" required inputmode="tel" placeholder="Contoh: 081234567890" class="cek-input">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="fNama" class="block font-bold text-slate-700 text-[11px] mb-1">Nama Lengkap *</label>
+                            <div class="cek-field-wrap">
+                                <i class="fa-solid fa-user cek-field-ico"></i>
+                                <input id="fNama" type="text" required placeholder="Contoh: Budi Santoso" class="cek-input has-ico">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="fWa" class="block font-bold text-slate-700 text-[11px] mb-1">Nomor WhatsApp Aktif *</label>
+                            <div class="cek-field-wrap">
+                                <i class="fa-brands fa-whatsapp cek-field-ico text-emerald-600"></i>
+                                <input id="fWa" type="tel" required inputmode="tel" placeholder="Contoh: 081234567890" class="cek-input has-ico">
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Peta Interaktif -->
-                <div class="space-y-2">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <label class="font-bold text-slate-700">Tandai Lokasi Rumah di Peta *</label>
-                        <div class="flex items-center gap-1.5">
-                            <div class="inline-flex rounded-lg bg-slate-100 border border-slate-300 p-0.5">
-                                <button type="button" id="btnTileStreets" onclick="switchCekTile('STREETS')" class="px-2 py-1 rounded-md gold-gradient text-slate-950 font-bold text-[10px]">Jalan</button>
-                                <button type="button" id="btnTileHybrid" onclick="switchCekTile('HYBRID')" class="px-2 py-1 rounded-md text-slate-600 font-bold text-[10px]">Satelit</button>
-                            </div>
-                            <button type="button" id="btnGpsCek" onclick="ambilGpsPengunjung()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] inline-flex items-center gap-1 shadow">
-                                <i class="fa-solid fa-location-crosshairs"></i> <span>GPS Saya</span>
-                            </button>
+                <!-- Card 2: Lokasi Peta 3:4 -->
+                <div class="cek-section-card space-y-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="step-num">2</span>
+                        <div>
+                            <div class="font-extrabold text-slate-800 text-xs">Tandai Lokasi Rumah di Peta *</div>
+                            <div class="text-[10.5px] text-slate-500">Tekan <b>GPS Saya</b>, cari desa/jalan, atau sentuh &amp; geser pin di peta</div>
                         </div>
                     </div>
 
-                    <div id="cekMapBox"></div>
+                    <!-- Quick Search Lokasi -->
+                    <div class="flex gap-1.5">
+                        <div class="cek-field-wrap flex-1 min-w-0">
+                            <i class="fa-solid fa-magnifying-glass cek-field-ico"></i>
+                            <input id="fMapSearch" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();cariLokasiPeta();}" placeholder="Cari desa / jalan (mis: Pare, Gurah, Mojoroto)..." class="cek-input has-ico" style="min-height:40px;font-size:12px;">
+                        </div>
+                        <button type="button" id="btnSearchMapLoc" onclick="cariLokasiPeta()" class="px-3.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shrink-0">
+                            Cari
+                        </button>
+                    </div>
+                    <div id="fSearchStatus" class="hidden text-[11px] font-semibold text-slate-500"></div>
+
+                    <!-- Peta 3:4 dengan Kontrol Mengambang Transparan -->
+                    <div class="cek-map-stage">
+                        <div id="cekMapBox"></div>
+
+                        <div id="cekTileBar" onclick="event.stopPropagation()" class="cek-map-tile-bar">
+                            <button type="button" id="btnTileStreets" onclick="switchCekTile('STREETS')" class="cek-tile-btn active">Jalan</button>
+                            <button type="button" id="btnTileHybrid" onclick="switchCekTile('HYBRID')" class="cek-tile-btn">Satelit</button>
+                        </div>
+
+                        <div id="fMapFloatHint" class="cek-map-hint-pill">
+                            <i class="fa-solid fa-hand-pointer text-amber-400 mr-1"></i>Sentuh peta / tekan GPS
+                        </div>
+
+                        <button type="button" id="btnGpsCek" onclick="event.stopPropagation(); ambilGpsPengunjung()" class="cek-map-gps-btn">
+                            <i class="fa-solid fa-location-crosshairs"></i>
+                            <span>GPS Saya</span>
+                        </button>
+                    </div>
 
                     <div id="fGpsStatus" class="text-[11px] text-slate-600 font-semibold">
-                        <i class="fa-solid fa-hand-pointer text-amber-600 mr-1"></i>Sentuh peta atau geser pin ke lokasi rumah Anda.
+                        <i class="fa-solid fa-circle-info text-amber-600 mr-1"></i>Belum ada titik dipilih. Sentuh peta atau klik tombol <b>GPS Saya</b>.
                     </div>
 
                     <input type="hidden" id="fLat">
                     <input type="hidden" id="fLng">
+
+                    <!-- Input Opsional Sharelok & Alamat -->
+                    <div class="pt-1.5 border-t border-slate-100 space-y-2.5">
+                        <div>
+                            <label for="fSharelok" class="block font-bold text-slate-600 text-[11px] mb-1">Link Google Maps / Koordinat <span class="text-slate-400 font-normal">(Otomatis terisi / bisa tempel)</span></label>
+                            <div class="cek-field-wrap">
+                                <i class="fa-solid fa-location-dot cek-field-ico"></i>
+                                <input id="fSharelok" type="text" oninput="onSharelokManualInput(this.value)" onpaste="setTimeout(() => onSharelokManualInput(this.value), 50)" placeholder="Mis: -7.8215, 112.0123 atau link maps.google.com/..." class="cek-input has-ico" style="min-height:40px;font-size:12px;">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="fAlamat" class="block font-bold text-slate-600 text-[11px] mb-1">Alamat / Patokan Rumah <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                            <div class="cek-field-wrap">
+                                <i class="fa-solid fa-house cek-field-ico"></i>
+                                <input id="fAlamat" type="text" placeholder="Mis: Dusun Krajan RT 02 RW 01, dekat Mushola" class="cek-input has-ico" style="min-height:40px;font-size:12px;">
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <div>
-                    <label for="fSharelok" class="block font-bold text-slate-700 mb-1">Atau Tempel Koordinat / Link Google Maps</label>
-                    <input id="fSharelok" type="text" oninput="onSharelokManualInput(this.value)" onpaste="setTimeout(() => onSharelokManualInput(this.value), 50)" placeholder="Mis: -7.8215, 112.0123 atau link https://maps.google.com/..." class="cek-input">
-                </div>
-
-                <div>
-                    <label for="fAlamat" class="block font-bold text-slate-700 mb-1">Alamat / Patokan Singkat <span class="text-slate-400 font-normal">(Opsional)</span></label>
-                    <input id="fAlamat" type="text" placeholder="Mis: Dusun Krajan RT 02 RW 01, dekat Mushola" class="cek-input">
-                </div>
-
-                <button type="submit" id="btnSubmitCek" class="w-full py-3 px-4 rounded-xl gold-gradient text-slate-950 font-extrabold text-sm shadow-lg flex items-center justify-center gap-2">
+                <button type="submit" id="btnSubmitCek" class="cta-btn w-full py-3 px-4 rounded-xl gold-gradient text-slate-950 font-extrabold text-sm shadow-lg flex items-center justify-center gap-2">
                     <i class="fa-solid fa-magnifying-glass-location"></i>
                     <span>Cek Jangkauan &amp; Lihat Harga Paket</span>
                 </button>
             </form>
 
             <!-- Step 2: Hasil Cek Jangkauan -->
-            <div id="cekResultBox" class="hidden p-4 sm:p-5 space-y-4 text-xs">
-                <div id="resBanner" class="p-3.5 rounded-xl border space-y-1"></div>
+            <div id="cekResultBox" class="hidden p-4 space-y-4 text-xs bg-slate-50">
+                <div id="resBanner" class="p-4 rounded-2xl border space-y-1.5 shadow-sm"></div>
 
                 <div id="resProvidersWrap" class="space-y-3"></div>
 
                 <div id="resFallbackWaWrap" class="hidden pt-1"></div>
 
                 <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                    <button type="button" onclick="resetCekForm()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5">
+                    <button type="button" onclick="resetCekForm()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-xs inline-flex items-center gap-1.5 shadow-sm">
                         <i class="fa-solid fa-rotate-left"></i> Cek Lokasi Lain
                     </button>
                     <div id="resAdminFooter" class="text-[11px] text-slate-500 font-semibold text-right"></div>
@@ -196,13 +424,14 @@
         </p>
     </div>
 
-    <script src="../cores/config.js?v=3.37"></script>
+    <script src="../cores/config.js?v=3.38"></script>
     <script>
         let _initData = null;
         let _lastResult = null;
         let _lastVisitorData = null;
         let _cekMap = null;
-        let _cekTileLayer = null;
+        let _cekTileLayers = null;
+        let _cekActiveTile = 'STREETS';
         let _cekMarker = null;
 
         function escapeHtml(str) {
@@ -215,6 +444,12 @@
             return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
         }
 
+        function formatDistanceID(meters) {
+            const m = Number(meters || 0);
+            if (m >= 1000) return `${(m / 1000).toFixed(2).replace('.', ',')} km`;
+            return `${Math.round(m).toLocaleString('id-ID')} meter`;
+        }
+
         function cleanPhone62(num) {
             let n = String(num || '').replace(/\D/g, '');
             if (n.startsWith('0')) n = '62' + n.slice(1);
@@ -222,11 +457,29 @@
             return n;
         }
 
+        function setStepUI(step) {
+            const p1 = document.getElementById('stepPill1');
+            const p2 = document.getElementById('stepPill2');
+            if (!p1 || !p2) return;
+            if (step === 2) {
+                p1.className = 'cek-step-pill is-done';
+                p1.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>1. Lokasi Tercatat</span>';
+                p2.className = 'cek-step-pill is-active';
+            } else {
+                p1.className = 'cek-step-pill is-active';
+                p1.innerHTML = '<i class="fa-solid fa-map-pin"></i><span>1. Data &amp; Titik Peta</span>';
+                p2.className = 'cek-step-pill';
+            }
+        }
+
         function showCekError(msg) {
             const box = document.getElementById('cekErrorBox');
             const msgEl = document.getElementById('cekErrorMsg');
             if (msgEl) msgEl.textContent = msg;
-            if (box) box.classList.remove('hidden');
+            if (box) {
+                box.classList.remove('hidden');
+                box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
         }
 
         function hideCekError() {
@@ -263,42 +516,65 @@
 
         function initCekLeafletMap(centerLat, centerLng, zoomLevel = 12) {
             if (_cekMap || typeof L === 'undefined') return;
-            _cekMap = L.map('cekMapBox', { zoomControl: true }).setView([centerLat, centerLng], zoomLevel);
-            switchCekTile('STREETS');
+            _cekMap = L.map('cekMapBox', { maxZoom: 21, zoomControl: true }).setView([centerLat, centerLng], zoomLevel);
+
+            _cekTileLayers = {
+                STREETS: L.tileLayer('https://{s}.google.com/vt/lyrs=m&hl=id&x={x}&y={y}&z={z}', {
+                    maxZoom: 21, maxNativeZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
+                }),
+                HYBRID: L.tileLayer('https://{s}.google.com/vt/lyrs=y&hl=id&x={x}&y={y}&z={z}', {
+                    maxZoom: 21, maxNativeZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3']
+                })
+            };
+
+            let osmFallbackAdded = false;
+            Object.values(_cekTileLayers).forEach(layer => {
+                layer.on('tileerror', () => {
+                    if (!osmFallbackAdded && _cekMap) {
+                        osmFallbackAdded = true;
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            maxZoom: 19, attribution: '&copy; OpenStreetMap'
+                        }).addTo(_cekMap);
+                    }
+                });
+            });
+
+            _cekTileLayers.STREETS.addTo(_cekMap);
+            _cekActiveTile = 'STREETS';
+
+            ['cekTileBar', 'btnGpsCek'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    L.DomEvent.disableClickPropagation(el);
+                    L.DomEvent.disableScrollPropagation(el);
+                }
+            });
 
             _cekMap.on('click', (e) => {
                 setSelectedPin(e.latlng.lat, e.latlng.lng, true, 'Titik peta dipilih');
             });
 
+            window.addEventListener('resize', () => {
+                if (_cekMap) setTimeout(() => _cekMap.invalidateSize(true), 120);
+            });
+
             setTimeout(() => {
-                if (_cekMap) _cekMap.invalidateSize();
+                if (_cekMap) _cekMap.invalidateSize(true);
             }, 250);
         }
 
         function switchCekTile(mode) {
-            if (!_cekMap || typeof L === 'undefined') return;
-            if (_cekTileLayer) {
-                _cekMap.removeLayer(_cekTileLayer);
-                _cekTileLayer = null;
+            if (!_cekMap || !_cekTileLayers) return;
+            if (_cekTileLayers[_cekActiveTile]) {
+                _cekMap.removeLayer(_cekTileLayers[_cekActiveTile]);
             }
+            _cekActiveTile = mode === 'HYBRID' ? 'HYBRID' : 'STREETS';
+            _cekTileLayers[_cekActiveTile].addTo(_cekMap);
+
             const btnS = document.getElementById('btnTileStreets');
             const btnH = document.getElementById('btnTileHybrid');
-            if (mode === 'HYBRID') {
-                _cekTileLayer = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
-                    subdomains: ['0', '1', '2', '3'],
-                    maxZoom: 20,
-                    attribution: '&copy; Google'
-                }).addTo(_cekMap);
-                if (btnH) btnH.className = 'px-2 py-1 rounded-md gold-gradient text-slate-950 font-bold text-[10px]';
-                if (btnS) btnS.className = 'px-2 py-1 rounded-md text-slate-600 font-bold text-[10px]';
-            } else {
-                _cekTileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 19,
-                    attribution: '&copy; OpenStreetMap'
-                }).addTo(_cekMap);
-                if (btnS) btnS.className = 'px-2 py-1 rounded-md gold-gradient text-slate-950 font-bold text-[10px]';
-                if (btnH) btnH.className = 'px-2 py-1 rounded-md text-slate-600 font-bold text-[10px]';
-            }
+            if (btnS) btnS.classList.toggle('active', _cekActiveTile === 'STREETS');
+            if (btnH) btnH.classList.toggle('active', _cekActiveTile === 'HYBRID');
         }
 
         function setSelectedPin(lat, lng, updateInput = true, sourceLabel = 'Titik dipilih') {
@@ -312,9 +588,15 @@
                 document.getElementById('fSharelok').value = `${fLat.toFixed(6)}, ${fLng.toFixed(6)}`;
             }
 
+            const floatHint = document.getElementById('fMapFloatHint');
+            if (floatHint) {
+                floatHint.classList.add('is-pinned');
+                floatHint.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400 mr-1"></i>${fLat.toFixed(5)}, ${fLng.toFixed(5)}`;
+            }
+
             const st = document.getElementById('fGpsStatus');
             if (st) {
-                st.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>${escapeHtml(sourceLabel)}: ${fLat.toFixed(6)}, ${fLng.toFixed(6)}</span> <span class="text-slate-400 font-normal">(Pin dapat digeser)</span>`;
+                st.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>${escapeHtml(sourceLabel)} (${fLat.toFixed(5)}, ${fLng.toFixed(5)})</span> <span class="text-slate-400 font-normal">• Pin bisa digeser</span>`;
             }
 
             if (_cekMap && typeof L !== 'undefined') {
@@ -335,6 +617,56 @@
             if (coord) {
                 setSelectedPin(coord.lat, coord.lng, false, 'Koordinat terbaca');
                 if (_cekMap) _cekMap.setView([coord.lat, coord.lng], Math.max(_cekMap.getZoom() || 15, 16));
+            }
+        }
+
+        async function cariLokasiPeta() {
+            const qRaw = (document.getElementById('fMapSearch')?.value || '').trim();
+            const stEl = document.getElementById('fSearchStatus');
+            const btn = document.getElementById('btnSearchMapLoc');
+            if (!qRaw) return;
+
+            const directCoord = parseCoordsFromText(qRaw);
+            if (directCoord) {
+                setSelectedPin(directCoord.lat, directCoord.lng, true, 'Koordinat ditemukan');
+                if (_cekMap) _cekMap.setView([directCoord.lat, directCoord.lng], 17);
+                if (stEl) stEl.classList.add('hidden');
+                return;
+            }
+
+            if (btn) btn.disabled = true;
+            if (stEl) {
+                stEl.className = 'text-[11px] font-semibold text-amber-600';
+                stEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Mencari lokasi di peta...';
+            }
+
+            try {
+                const query = /kediri|jawa timur|jatim/i.test(qRaw) ? qRaw : `${qRaw}, Kediri, Jawa Timur`;
+                const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&q=${encodeURIComponent(query)}`;
+                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                const rows = await res.json();
+                if (Array.isArray(rows) && rows.length > 0) {
+                    const lat = parseFloat(rows[0].lat);
+                    const lng = parseFloat(rows[0].lon);
+                    setSelectedPin(lat, lng, true, 'Area ditemukan');
+                    if (_cekMap) _cekMap.setView([lat, lng], 16);
+                    if (stEl) {
+                        stEl.className = 'text-[11px] font-semibold text-emerald-700';
+                        stEl.innerHTML = `<i class="fa-solid fa-location-dot mr-1"></i>Peta diarahkan ke: ${escapeHtml(String(rows[0].display_name || qRaw).slice(0, 75))} — geser pin tepat ke rumah Anda.`;
+                    }
+                } else {
+                    if (stEl) {
+                        stEl.className = 'text-[11px] font-semibold text-rose-600';
+                        stEl.textContent = 'Lokasi tidak ditemukan. Coba ketik nama kecamatan/desa lain atau sentuh peta langsung.';
+                    }
+                }
+            } catch (e) {
+                if (stEl) {
+                    stEl.className = 'text-[11px] font-semibold text-rose-600';
+                    stEl.textContent = 'Pencarian sedang sibuk. Silakan gunakan tombol GPS Saya atau sentuh peta langsung.';
+                }
+            } finally {
+                if (btn) btn.disabled = false;
             }
         }
 
@@ -381,18 +713,19 @@
                 const mc = data.map_center || { lat: -7.82, lng: 112.01, zoom: 12 };
 
                 document.getElementById('cekCompanyName').textContent = comp.name || 'ARTHA GLOBAL MANDIRI';
-                document.getElementById('cekCompanyTagline').textContent = comp.tagline || 'Cek Jangkauan & Paket WiFi';
+                document.getElementById('cekCompanyTagline').textContent = comp.tagline || 'Cek Jangkauan & Harga Paket WiFi';
                 document.title = `Cek Jangkauan - ${comp.name || 'AGM Kediri'}`;
                 const badgeText = adm.is_default_office
                     ? `Dilayani oleh: ${adm.nama_lengkap || 'Admin Pusat AGM Kediri'}`
                     : `Petugas Area: ${adm.nama_lengkap || 'Admin'}${adm.wilayah ? ` (${adm.wilayah})` : ''}`;
                 document.getElementById('cekAdminBadgeText').textContent = badgeText;
-                if (comp.footer) {
+                if (comp.footer || comp.address) {
                     document.getElementById('cekPageFooter').textContent = `${comp.name || 'AGM Kediri'} • ${comp.address || ''}`;
                 }
 
                 document.getElementById('cekLoading').classList.add('hidden');
                 document.getElementById('cekForm').classList.remove('hidden');
+                setStepUI(1);
                 initCekLeafletMap(Number(mc.lat || -7.82), Number(mc.lng || 112.01), Number(mc.zoom || 12));
             } catch (err) {
                 console.error('Init Cek Error:', err);
@@ -472,6 +805,8 @@
 
         function renderCekResult(data) {
             document.getElementById('cekForm').classList.add('hidden');
+            setStepUI(2);
+
             const resBox = document.getElementById('cekResultBox');
             const banner = document.getElementById('resBanner');
             const provWrap = document.getElementById('resProvidersWrap');
@@ -483,45 +818,55 @@
             const matchedAreas = Array.isArray(data.matched_areas) ? data.matched_areas : [];
             const soonAreas = Array.isArray(data.soon_areas) ? data.soon_areas : [];
             const adm = data.admin || {};
-            const coordStr = `${Number(data.lat).toFixed(6)}, ${Number(data.lng).toFixed(6)}`;
+            const coordStr = `${Number(data.lat).toFixed(5)}, ${Number(data.lng).toFixed(5)}`;
             const gmapsLink = `https://www.google.com/maps?q=${Number(data.lat).toFixed(6)},${Number(data.lng).toFixed(6)}`;
 
             if (status === 'Tercover' && providers.length > 0) {
-                banner.className = 'p-3.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900 space-y-1';
+                const allPrices = providers.flatMap(p => (p.packages || []).map(x => Number(x.harga || 0))).filter(n => n > 0);
+                const minPrice = allPrices.length ? Math.min(...allPrices) : 0;
+
+                banner.className = 'p-4 rounded-2xl border bg-emerald-50 border-emerald-200 text-emerald-950 space-y-2 shadow-sm';
                 banner.innerHTML = `
-                    <div class="flex items-center gap-2 font-extrabold text-sm text-emerald-700">
-                        <i class="fa-solid fa-circle-check text-base"></i>
-                        <span>Selamat! Titik Lokasi Anda TERCOVER</span>
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2 font-extrabold text-sm text-emerald-800">
+                            <span class="w-7 h-7 rounded-full bg-emerald-600 text-white inline-flex items-center justify-center shrink-0"><i class="fa-solid fa-check"></i></span>
+                            <span>Selamat! Lokasi Anda TERCOVER</span>
+                        </div>
+                        ${minPrice > 0 ? `<span class="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold shrink-0">Mulai ${formatRupiah(minPrice)}</span>` : ''}
                     </div>
-                    <div class="text-xs font-semibold text-emerald-800">Area Cover: ${escapeHtml(matchedAreas.join(', ') || 'Area Terjangkau')}</div>
-                    <div class="text-[11px] text-emerald-700">Koordinat: <b>${escapeHtml(coordStr)}</b></div>
-                    <div class="text-[11px] text-emerald-700 pt-0.5">Silakan pilih Provider &amp; Paket di bawah ini untuk langsung terhubung ke Admin kami.</div>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span class="px-2 py-0.5 rounded-lg bg-white border border-emerald-200 text-emerald-800 font-bold"><i class="fa-solid fa-map-pin mr-1"></i>${escapeHtml(matchedAreas.join(', ') || 'Area Terjangkau')}</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-white border border-emerald-200 text-slate-600 font-semibold">${providers.length} Provider Tersedia</span>
+                    </div>
+                    <div class="text-[11px] text-emerald-800">Pilih paket yang Anda inginkan di bawah ini untuk langsung mendaftar via WhatsApp Admin.</div>
                 `;
 
                 provWrap.innerHTML = providers.map(prov => {
                     const pkgs = Array.isArray(prov.packages) ? prov.packages : [];
                     return `
-                    <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
-                        <div class="px-3.5 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-2">
-                            <div>
-                                <div class="text-xs font-extrabold text-slate-900 uppercase tracking-wide">
-                                    <i class="fa-solid fa-tower-broadcast text-amber-600 mr-1.5"></i>${escapeHtml(prov.nama_provider)}
+                    <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+                        <div class="px-4 py-3 navy-hero text-white flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-xs sm:text-sm font-extrabold uppercase tracking-wide truncate">
+                                    <i class="fa-solid fa-tower-broadcast text-amber-400 mr-1.5"></i>${escapeHtml(prov.nama_provider)}
                                 </div>
-                                ${prov.keterangan ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(prov.keterangan)}</div>` : ''}
+                                ${prov.keterangan ? `<div class="text-[10.5px] text-slate-300 mt-0.5">${escapeHtml(prov.keterangan)}</div>` : ''}
                             </div>
-                            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold shrink-0">${pkgs.length} Paket</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[10px] font-extrabold shrink-0">${pkgs.length} Paket</span>
                         </div>
-                        <div class="p-3 space-y-2">
+                        <div class="p-3 space-y-2.5 bg-slate-50">
                             ${pkgs.map(pk => `
                                 <div class="pkg-card">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">${escapeHtml(pk.nama_paket)}</div>
-                                        <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                            ${pk.kecepatan && pk.kecepatan !== '-' ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">${escapeHtml(pk.kecepatan)}</span>` : ''}
-                                            <span class="text-xs font-extrabold text-emerald-700">${formatRupiah(pk.harga)}<span class="text-[10px] font-normal text-slate-500">/bln</span></span>
+                                    <div class="min-w-0 flex-1 space-y-1">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            ${pk.kecepatan && pk.kecepatan !== '-' ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold">${escapeHtml(pk.kecepatan)}</span>` : ''}
+                                            <span class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">${escapeHtml(pk.nama_paket)}</span>
+                                        </div>
+                                        <div class="text-sm sm:text-base font-black text-emerald-700">
+                                            ${formatRupiah(pk.harga)}<span class="text-[10.5px] font-semibold text-slate-500"> /bulan</span>
                                         </div>
                                     </div>
-                                    <button type="button" onclick="pilihPaketChatWa('${escapeHtml(prov.provider_id)}', '${escapeHtml(pk.id)}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shrink-0 inline-flex items-center gap-1.5 shadow">
+                                    <button type="button" onclick="pilihPaketChatWa('${escapeHtml(prov.provider_id)}', '${escapeHtml(pk.id)}')" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] shrink-0 inline-flex items-center gap-1.5 shadow">
                                         <i class="fa-brands fa-whatsapp text-sm"></i>
                                         <span>Pilih Paket</span>
                                     </button>
@@ -536,19 +881,19 @@
             } else {
                 const isSoon = status === 'Segera Hadir';
                 const nearInfo = (!isSoon && data.nearest_distance_m != null)
-                    ? `<div class="text-[11px] text-amber-800 font-semibold">Jarak ke titik cover terdekat${data.nearest_area_name ? ` (${escapeHtml(data.nearest_area_name)})` : ''}: <b>${Number(data.nearest_distance_m).toLocaleString('id-ID')} meter</b>.</div>`
+                    ? `<div class="p-2.5 rounded-xl bg-white border border-amber-200 text-[11px] text-amber-900 font-semibold flex items-center gap-2"><i class="fa-solid fa-route text-amber-600"></i><span>Jarak ke titik cover terdekat${data.nearest_area_name ? ` (<b>${escapeHtml(data.nearest_area_name)}</b>)` : ''}: <b>${formatDistanceID(data.nearest_distance_m)}</b></span></div>`
                     : '';
-                banner.className = 'p-3.5 rounded-xl border bg-amber-50 border-amber-200 text-amber-900 space-y-1.5';
+                banner.className = 'p-4 rounded-2xl border bg-amber-50 border-amber-200 text-amber-950 space-y-2.5 shadow-sm';
                 banner.innerHTML = `
-                    <div class="flex items-center gap-2 font-extrabold text-sm text-amber-800">
-                        <i class="fa-solid ${isSoon ? 'fa-clock' : 'fa-map-location-dot'} text-base"></i>
-                        <span>${isSoon ? 'Area Segera Hadir' : 'Titik Lokasi Belum Tercover di Peta'}</span>
+                    <div class="flex items-center gap-2.5 font-extrabold text-sm text-amber-900">
+                        <span class="w-8 h-8 rounded-full bg-amber-500 text-slate-950 inline-flex items-center justify-center shrink-0"><i class="fa-solid ${isSoon ? 'fa-clock' : 'fa-map-location-dot'}"></i></span>
+                        <span>${isSoon ? 'Area Segera Hadir (Waiting List)' : 'Titik Lokasi Belum Tercover di Peta'}</span>
                     </div>
-                    ${soonAreas.length ? `<div class="text-xs font-semibold text-amber-900">Area: ${escapeHtml(soonAreas.join(', '))}</div>` : ''}
+                    ${soonAreas.length ? `<div class="text-xs font-bold text-amber-900">Area: ${escapeHtml(soonAreas.join(', '))}</div>` : ''}
                     <div class="text-[11px] text-amber-800">Koordinat Anda: <b>${escapeHtml(coordStr)}</b></div>
                     ${nearInfo}
-                    <div class="text-[11px] text-amber-800 leading-relaxed">
-                        Data Anda sudah tersimpan di <b>Waiting List</b> kami. Apabila ada pengembangan jaringan atau pengecekan tarikan kabel oleh teknisi, Admin kami akan segera menghubungi Anda.
+                    <div class="text-[11px] text-amber-900 leading-relaxed">
+                        Data Anda sudah kami simpan di <b>Waiting List</b>. Anda tetap dapat menghubungi Admin di bawah ini untuk pengecekan tarikan kabel manual oleh tim teknisi kami.
                     </div>
                 `;
                 provWrap.innerHTML = '';
@@ -566,14 +911,14 @@
 
                 fallbackWrap.classList.remove('hidden');
                 fallbackWrap.innerHTML = adminWa62
-                    ? `<a href="https://wa.me/${adminWa62}?text=${encodeURIComponent(waText)}" target="_blank" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-lg flex items-center justify-center gap-2">
+                    ? `<a href="https://wa.me/${adminWa62}?text=${encodeURIComponent(waText)}" target="_blank" class="cta-btn w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-lg flex items-center justify-center gap-2">
                         <i class="fa-brands fa-whatsapp text-base"></i>
                         <span>Minta Cek Manual via WA (${escapeHtml(adm.nama_lengkap || 'Admin')})</span>
                        </a>`
-                    : `<div class="p-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-center font-semibold">Admin kami akan segera menghubungi nomor WhatsApp Anda.</div>`;
+                    : `<div class="p-3 rounded-xl bg-white border border-slate-200 text-slate-600 text-center font-semibold">Admin kami akan segera menghubungi nomor WhatsApp Anda.</div>`;
             }
 
-            admFooter.innerHTML = `Admin: <b>${escapeHtml(adm.nama_lengkap || 'Admin')}</b>`;
+            admFooter.innerHTML = `Petugas: <b>${escapeHtml(adm.nama_lengkap || 'Admin')}</b>`;
             resBox.classList.remove('hidden');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -620,8 +965,9 @@
             hideCekError();
             document.getElementById('cekResultBox').classList.add('hidden');
             document.getElementById('cekForm').classList.remove('hidden');
+            setStepUI(1);
             setTimeout(() => {
-                if (_cekMap) _cekMap.invalidateSize();
+                if (_cekMap) _cekMap.invalidateSize(true);
             }, 150);
         }
 
