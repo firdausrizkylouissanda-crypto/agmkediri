@@ -344,7 +344,7 @@ async function resolveShortMapsUrl(url) {
 }
 
 // ================= LAZY-LOAD MODUL APLIKASI BERAT (ON-DEMAND) =================
-const APP_ASSET_VERSION = '3.38';
+const APP_ASSET_VERSION = '3.39';
 const _appModulePromises = {};
 const _appModuleLoaded = {};
 
@@ -1676,6 +1676,7 @@ function normalizeRestoreRow(tableName, r) {
                 lng: pick('lng', 'Longitude') !== null ? Number(pick('lng', 'Longitude')) : null,
                 radius: Number(pick('radius', 'Radius') || 300),
                 status: pick('status', 'Status') || 'Aktif Ready Port',
+                keterangan: pick('keterangan', 'Keterangan') || '',
                 paket_ids: Array.isArray(pkIds) ? pkIds : []
             };
         }

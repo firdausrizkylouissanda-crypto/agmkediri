@@ -85,7 +85,7 @@ function updatePromoLinkModalPreview(adminId) {
     if (openEl) openEl.href = url;
     const caption = [
         `📶 *CEK JANGKAUAN WIFI FIBER OPTIK*`,
-        `Area Kediri & Sekitarnya (${state.settings?.invCompany || 'AGM Kediri'})`,
+        `Area Kediri & Sekitarnya (${state.settings?.invCompany || 'Artha Global Mandiri'})`,
         ``,
         `Mau pasang WiFi rumah atau usaha? Cek dulu apakah alamat Anda sudah tercover & lihat paket promo kami di link ini:`,
         url,
@@ -245,13 +245,13 @@ function buildCrmFollowUpWaUrl(lead) {
     const admName = getAdminName(lead.admin_id) || state.user?.nama_lengkap || 'Admin';
     const msg = lead.status_cover === 'Tercover'
         ? [
-            `Halo Kak *${lead.nama_calon || ''}*, perkenalkan saya *${admName}* dari *${state.settings?.invCompany || 'AGM Kediri'}*.`,
+            `Halo Kak *${lead.nama_calon || ''}*, perkenalkan saya *${admName}* dari *${state.settings?.invCompany || 'Artha Global Mandiri'}*.`,
             `Terima kasih sudah cek jangkauan untuk titik lokasi Anda (${areaLbl}) dengan status *Tercover*${lead.paket_minat_label ? ` • Minat: ${lead.paket_minat_label}` : ''}.${mapTxt}`,
             ``,
             `Apakah boleh saya bantu proses pendaftaran & penjadwalan pasang WiFi-nya?`
           ].join('\n')
         : [
-            `Halo Kak *${lead.nama_calon || ''}*, saya *${admName}* dari *${state.settings?.invCompany || 'AGM Kediri'}*.`,
+            `Halo Kak *${lead.nama_calon || ''}*, saya *${admName}* dari *${state.settings?.invCompany || 'Artha Global Mandiri'}*.`,
             `Kami menerima data cek jangkauan Anda (${areaLbl}).${mapTxt} Tim teknis kami akan bantu cek jarak tiang ODP terdekat di sekitar rumah Anda.`
           ].join('\n');
     return `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;

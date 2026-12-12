@@ -1035,7 +1035,7 @@ async function exportClosingReportExcel() {
         ['Pengeluaran Operasional Lainnya', r.kasOperasionalLain, 'Di luar mutasi internal Setor Kantor'],
         ['TOTAL PENGELUARAN OPERASIONAL', r.totalPengeluaran, ''],
         ['LABA BERSIH (NET PROFIT)', r.labaBersih, r.labaBersih >= 0 ? 'SURPLUS' : 'DEFISIT'],
-        ['Catatan: Mutasi Internal Setor Kantor', r.totalSetorInternal, 'Tidak dihitung sebagai pengeluaran AGM Kediri'],
+        ['Catatan: Mutasi Internal Setor Kantor', r.totalSetorInternal, 'Tidak dihitung sebagai pengeluaran Artha Global Mandiri'],
         [],
         ['PERFORMA PENAGIHAN PER ADMIN WILAYAH', 'TOTAL CLIENT', 'LUNAS', 'BELUM LUNAS', 'KELANCARAN (%)', 'TARGET (RP)', 'TEREALISASI (RP)'],
         ...r.adminStats.map(a => [a.nama, a.totalCust, a.lunasCust, a.belumCust, `${a.rate}%`, a.targetRp, a.realisasiRp])
@@ -1160,7 +1160,7 @@ function printClosingReportPDF() {
                 </tbody>
             </table>
             <div class="text-[10px] text-slate-500 mt-1 italic">
-                * Mutasi internal Setor Kantor bulan ini sebesar ${formatRupiah(r.totalSetorInternal)} tidak dihitung sebagai beban pengeluaran AGM Kediri. Pelanggan Putus (Churn) periode ini: ${r.churnCustsCount} client.
+                * Mutasi internal Setor Kantor bulan ini sebesar ${formatRupiah(r.totalSetorInternal)} tidak dihitung sebagai beban pengeluaran Artha Global Mandiri. Pelanggan Putus (Churn) periode ini: ${r.churnCustsCount} client.
             </div>
         </div>
 

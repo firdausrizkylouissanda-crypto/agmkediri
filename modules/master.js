@@ -418,7 +418,7 @@ function openKomisiRulesModal() {
                                 <th class="p-1.5 w-[22%]">Aspek</th>
                                 <th class="p-1.5 w-[24%]">Siung</th>
                                 <th class="p-1.5 w-[24%]">Siping</th>
-                                <th class="p-1.5 w-[30%] text-amber-500">AGM Kediri</th>
+                                <th class="p-1.5 w-[30%] text-amber-500">Artha Global Mandiri</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-200">
@@ -464,7 +464,7 @@ function openKomisiRulesModal() {
                         <li><b>Adil &amp; Transparan:</b> Semakin banyak pelanggan yang dirawat tetap aktif &amp; lunas, semakin besar pendapatan rutin bulanan yang diterima — ditambah opsi <b>Toleransi</b> khusus Superadmin saat pencairan komisi.</li>
                     </ul>
 
-                    <div class="pt-0.5"><b>Kesimpulan:</b> Skema ini realistis, fleksibel, saling menguntungkan, dan berkelanjutan bagi AGM Kediri maupun Mitra yang aktif mencari PSB sekaligus merawat wilayahnya.</div>
+                    <div class="pt-0.5"><b>Kesimpulan:</b> Skema ini realistis, fleksibel, saling menguntungkan, dan berkelanjutan bagi Artha Global Mandiri maupun Mitra yang aktif mencari PSB sekaligus merawat wilayahnya.</div>
                 </div>
                 <div class="pt-1.5 border-t border-purple-500/20 text-right text-[10px] font-bold italic text-purple-400">
                     Note: By Gemini AI Neon Pro

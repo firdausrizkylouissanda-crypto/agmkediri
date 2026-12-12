@@ -107,9 +107,11 @@ $$;
 
 REVOKE ALL ON FUNCTION public._agm_require_session(text[]) FROM PUBLIC, anon, authenticated;
 
--- 3. Perluas tabel public.maps_area dengan kolom paket_ids (kosong = semua paket provider)
+-- 3. Perluas tabel public.maps_area dengan kolom paket_ids & keterangan (kosong = semua paket provider)
 ALTER TABLE public.maps_area
     ADD COLUMN IF NOT EXISTS paket_ids jsonb NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE public.maps_area
+    ADD COLUMN IF NOT EXISTS keterangan text NOT NULL DEFAULT '';
 
 -- 4. Tabel Database CRM Lead (+ kolom koordinat & nama area maps cocok)
 CREATE TABLE IF NOT EXISTS public.crm_leads (
@@ -504,7 +506,7 @@ BEGIN
         ),
         'admin', jsonb_build_object(
             'id', COALESCE(v_admin_id, ''),
-            'nama_lengkap', COALESCE(NULLIF(v_admin_nama, ''), 'Admin Pusat AGM Kediri'),
+            'nama_lengkap', COALESCE(NULLIF(v_admin_nama, ''), 'Admin Pusat Artha Global Mandiri'),
             'username', COALESCE(v_admin_user, ''),
             'wilayah', COALESCE(NULLIF(v_admin_wilayah, ''), 'Kediri'),
             'nomor_wa', COALESCE(v_admin_wa, ''),
@@ -862,7 +864,7 @@ BEGIN
         'providers', v_providers,
         'admin', jsonb_build_object(
             'id', COALESCE(v_admin_id, ''),
-            'nama_lengkap', COALESCE(NULLIF(v_admin_nama, ''), 'Admin AGM Kediri'),
+            'nama_lengkap', COALESCE(NULLIF(v_admin_nama, ''), 'Admin Artha Global Mandiri'),
             'username', COALESCE(v_admin_user, ''),
             'wilayah', COALESCE(NULLIF(v_admin_wilayah, ''), 'Kediri'),
             'nomor_wa', COALESCE(v_admin_wa, '')

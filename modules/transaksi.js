@@ -973,7 +973,7 @@ function openKomisiFeeTrxInvoiceModal(trxId) {
                 <span class="px-2.5 py-1 rounded font-black text-xs uppercase bg-emerald-600 text-white">SUDAH CAIR</span>
             </div>
             <div class="text-center text-[10px] text-slate-600 pt-1">
-                <div class="italic text-slate-500">${escapeHtml(cfg.invFooter || 'Dokumen bukti pencairan resmi AGM Kediri.')}</div>
+                <div class="italic text-slate-500">${escapeHtml(cfg.invFooter || 'Dokumen bukti pencairan resmi Artha Global Mandiri.')}</div>
             </div>
         </div>
     `;
@@ -1133,7 +1133,7 @@ function openMitraRekapInvoiceModal(adminId, selectedYm = getCurrentPeriodCode()
                 <span class="px-2.5 py-1 rounded font-black text-[10px] uppercase shrink-0 ${statusBadgeCls}">${statusBadgeText}</span>
             </div>
             <div class="text-center text-[10px] text-slate-600 pt-1">
-                <div class="italic text-slate-500">${escapeHtml(cfg.invFooter || 'Dokumen rekap resmi AGM Kediri.')}</div>
+                <div class="italic text-slate-500">${escapeHtml(cfg.invFooter || 'Dokumen rekap resmi Artha Global Mandiri.')}</div>
             </div>
         </div>
     `;

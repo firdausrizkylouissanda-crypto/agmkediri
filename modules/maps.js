@@ -480,6 +480,7 @@ function renderMapLayers() {
                         Provider: <b>${escapeHtml(getProviderName(a.provider_id))}</b><br>
                         Admin: <b>${escapeHtml(getAdminName(a.admin_id))}</b><br>
                         Status: <b>${escapeHtml(a.status || 'Aktif')}</b>
+                        ${a.keterangan ? `<br><span style="color:#64748b;">Ket: ${escapeHtml(a.keterangan)}</span>` : ''}
                     </div>
                 `);
             }
@@ -1102,6 +1103,26 @@ function focusCoordOnMap(lat, lng, label = 'Titik Lokasi Lead') {
     }, 350);
 }
 
+function renderMapStatusOptionsHtml(currentVal = 'Aktif Ready Port') {
+    const val = String(currentVal || 'Aktif Ready Port').trim();
+    const presets = [
+        { v: 'Aktif Ready Port', l: 'Aktif Ready Port (Tercover)' },
+        { v: 'Aktif Port Terbatas', l: 'Aktif Port Terbatas (Tercover)' },
+        { v: 'Segera Hadir', l: 'Segera Hadir (Waiting List)' },
+        { v: 'Nonaktif', l: 'Nonaktif / Tutup (Disembunyikan)' }
+    ];
+    const hasCustom = val && !presets.some(p => p.v.toLowerCase() === val.toLowerCase());
+    const opts = hasCustom ? [{ v: val, l: val }, ...presets] : presets;
+    return opts.map(o => `<option value="${escapeHtml(o.v)}" ${o.v.toLowerCase() === val.toLowerCase() ? 'selected' : ''}>${escapeHtml(o.l)}</option>`).join('');
+}
+
+function getMapAreaStatusClass(status) {
+    const s = String(status || 'Aktif').toLowerCase();
+    if (/(nonaktif|tutup|mati|arsip|off)/.test(s)) return 'text-rose-500';
+    if (/(segera|rencana|coming|soon|progress|pembangunan)/.test(s)) return 'text-amber-500';
+    return 'text-emerald-500';
+}
+
 // ================= CRUD AREA COVER =================
 function renderCoverageTable(areas, filterSig = '') {
     if (typeof filteredExportData !== 'undefined') filteredExportData.maps = areas;
@@ -1130,7 +1151,10 @@ function renderCoverageTable(areas, filterSig = '') {
                 <div><span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 text-[10px] font-bold">${a.geometry_type}${radTxt}</span> • <span class="text-slate-900 dark:text-white font-semibold">${escapeHtml(getProviderName(a.provider_id))}</span></div>
                 <div>${pkgBadge}</div>
             </td>
-            <td class="p-2 text-emerald-500 font-semibold">${escapeHtml(a.status || 'Aktif')}</td>
+            <td class="p-2">
+                <div class="font-semibold ${getMapAreaStatusClass(a.status)}">${escapeHtml(a.status || 'Aktif Ready Port')}</div>
+                ${a.keterangan ? `<div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(a.keterangan)}</div>` : ''}
+            </td>
             <td class="p-2 text-center" onclick="event.stopPropagation()">
                 ${isSuper() ? `
                     <div class="flex justify-center gap-1">
@@ -1196,7 +1220,13 @@ async function openEditCoverageModal(id) {
         <div id="editCovPaketWrap">${renderMapAreaPaketSelectorHtml(initProvId, a.paket_ids || [], 'editCov')}</div>
         <div>
             <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Status Port / Area</label>
-            <input id="editCovStatus" value="${escapeHtml(a.status || 'Aktif Ready Port')}" placeholder="Aktif Ready Port / Segera Hadir / Nonaktif" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+            <select id="editCovStatus" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold">
+                ${renderMapStatusOptionsHtml(a.status || 'Aktif Ready Port')}
+            </select>
+        </div>
+        <div>
+            <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Keterangan (Opsional)</label>
+            <input id="editCovKet" value="${escapeHtml(a.keterangan || '')}" placeholder="Mis: Sisa 4 port / dekat masjid / catatan teknis" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
         </div>
         <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
             <button onclick="closeModal('masterModal')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">Batal</button>
@@ -1223,7 +1253,8 @@ async function updateCoverageInSupabase(id) {
         provider_id: document.getElementById('editCovProv')?.value || null,
         admin_id: document.getElementById('editCovAdmin')?.value || null,
         color: document.getElementById('editCovColor')?.value || '#d4af37',
-        status: document.getElementById('editCovStatus')?.value.trim() || 'Aktif Ready Port',
+        status: document.getElementById('editCovStatus')?.value || 'Aktif Ready Port',
+        keterangan: (document.getElementById('editCovKet')?.value || '').trim(),
         paket_ids: selectedPaketIds
     };
     const radEl = document.getElementById('editCovRadius');
@@ -1239,15 +1270,16 @@ async function updateCoverageInSupabase(id) {
         }
 
         const oldCov = (state.mapsArea || []).find(x => x.id === id);
-        let fallbackNoPaketCol = false;
+        let fallbackMissingCols = false;
         try {
             try {
                 await dbUpdate('maps_area', id, payload);
             } catch (colErr) {
-                if (/paket_ids/i.test(String(colErr?.message || colErr || ''))) {
-                    fallbackNoPaketCol = true;
+                if (/paket_ids|keterangan/i.test(String(colErr?.message || colErr || ''))) {
+                    fallbackMissingCols = true;
                     const fallbackPayload = { ...payload };
                     delete fallbackPayload.paket_ids;
+                    delete fallbackPayload.keterangan;
                     await dbUpdate('maps_area', id, fallbackPayload);
                 } else {
                     throw colErr;
@@ -1259,8 +1291,8 @@ async function updateCoverageInSupabase(id) {
             closeModal('masterModal', true);
             await reloadSupabaseTables(['maps_area']);
             renderMapLayers();
-            showToast(fallbackNoPaketCol
-                ? `Area "${name}" disimpan (jalankan sql/crm_cover_area_setup.sql agar pilihan Paket ikut tersimpan).`
+            showToast(fallbackMissingCols
+                ? `Area "${name}" disimpan (jalankan sql/crm_cover_area_setup.sql agar Paket & Keterangan ikut tersimpan).`
                 : `Area cover "${name}" diperbarui!`);
         } catch (e) {
             console.error('updateCoverageInSupabase Error:', e);
@@ -1363,7 +1395,13 @@ function openSaveCoverageModal() {
         <div id="covPaketWrap">${renderMapAreaPaketSelectorHtml(initProvId, [], 'cov')}</div>
         <div>
             <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Status Port / Area</label>
-            <input id="covStatus" value="Aktif Ready Port" placeholder="Aktif Ready Port / Segera Hadir / Nonaktif" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+            <select id="covStatus" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold">
+                ${renderMapStatusOptionsHtml('Aktif Ready Port')}
+            </select>
+        </div>
+        <div>
+            <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Keterangan (Opsional)</label>
+            <input id="covKet" placeholder="Mis: Sisa 4 port / dekat masjid / catatan teknis" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
         </div>
         <button onclick="saveCoverageToSupabase()" class="w-full py-2.5 rounded-xl gold-gradient text-slate-950 font-bold">Simpan ke Supabase</button>
     `;
@@ -1401,19 +1439,21 @@ async function saveCoverageToSupabase() {
             lat: avgLat,
             lng: avgLng,
             radius: Math.max(10, Number(document.getElementById('covRadius')?.value || (gType === 'POLYLINE' ? 150 : 300))),
-            status: document.getElementById('covStatus').value.trim() || 'Aktif Ready Port',
+            status: document.getElementById('covStatus')?.value || 'Aktif Ready Port',
+            keterangan: (document.getElementById('covKet')?.value || '').trim(),
             paket_ids: selectedPaketIds
         };
 
-        let fallbackNoPaketCol = false;
+        let fallbackMissingCols = false;
         try {
             try {
                 await dbInsert('maps_area', insertRow);
             } catch (colErr) {
-                if (/paket_ids/i.test(String(colErr?.message || colErr || ''))) {
-                    fallbackNoPaketCol = true;
+                if (/paket_ids|keterangan/i.test(String(colErr?.message || colErr || ''))) {
+                    fallbackMissingCols = true;
                     const fallbackRow = { ...insertRow };
                     delete fallbackRow.paket_ids;
+                    delete fallbackRow.keterangan;
                     await dbInsert('maps_area', fallbackRow);
                 } else {
                     throw colErr;
@@ -1426,8 +1466,8 @@ async function saveCoverageToSupabase() {
             toggleDrawAreaMode();
             await reloadSupabaseTables(['maps_area']);
             renderMapLayers();
-            showToast(fallbackNoPaketCol
-                ? `Area "${name}" tersimpan (jalankan sql/crm_cover_area_setup.sql agar pilihan Paket aktif).`
+            showToast(fallbackMissingCols
+                ? `Area "${name}" tersimpan (jalankan sql/crm_cover_area_setup.sql agar Paket & Keterangan aktif).`
                 : `Area cover "${name}" tersimpan!`);
         } catch (e) {
             console.error('saveCoverageToSupabase Error:', e);

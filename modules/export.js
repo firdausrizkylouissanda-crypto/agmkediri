@@ -261,6 +261,7 @@ async function exportFilteredExcel(sourceKey) {
             'Paket Cover': (Array.isArray(a.paket_ids) && a.paket_ids.length > 0) ? `${a.paket_ids.length} Paket Pilihan` : 'Semua Paket',
             'Admin Wilayah': getAdminName(a.admin_id),
             'Status': a.status || 'Aktif',
+            'Keterangan': a.keterangan || '-',
             'Latitude': a.lat ?? '',
             'Longitude': a.lng ?? '',
             'Radius (m)': Number(a.radius || 0)
