@@ -344,7 +344,7 @@ async function resolveShortMapsUrl(url) {
 }
 
 // ================= LAZY-LOAD MODUL APLIKASI BERAT (ON-DEMAND) =================
-const APP_ASSET_VERSION = '3.39';
+const APP_ASSET_VERSION = '3.40';
 const _appModulePromises = {};
 const _appModuleLoaded = {};
 
@@ -1560,6 +1560,7 @@ function normalizeRestoreRow(tableName, r) {
                 nama_lengkap: pick('nama_lengkap', 'Nama Lengkap') || '',
                 username: pick('username', 'Username') || '',
                 nomor_wa: pick('nomor_wa', 'Nomor WA') || '',
+                telegram_chat_id: pick('telegram_chat_id', 'Telegram Chat ID') || '',
                 saldo_belum_setor: Number(pick('saldo_belum_setor', 'Saldo Belum Setor') || 0),
                 saldo_sudah_setor: Number(pick('saldo_sudah_setor', 'Saldo Sudah Setor') || 0)
             };

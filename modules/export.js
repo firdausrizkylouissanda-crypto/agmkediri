@@ -202,6 +202,7 @@ async function exportFilteredExcel(sourceKey) {
                     'Wilayah': a.wilayah || '-',
                     'Username': a.username || '-',
                     'Nomor WA': a.nomor_wa || '-',
+                    'Telegram Chat ID': a.telegram_chat_id || '-',
                     'Saldo Belum Setor (Rp)': Number(a.saldo_belum_setor || 0),
                     'Saldo Sudah Setor (Rp)': Number(a.saldo_sudah_setor || 0),
                     'Pelanggan Aktif Area': areaCusts.length,

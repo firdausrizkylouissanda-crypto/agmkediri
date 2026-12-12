@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/tailwind.css?v=3.39">
+    <link rel="stylesheet" href="../css/tailwind.css?v=3.40">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -985,7 +985,7 @@
         </p>
     </div>
 
-    <script src="../cores/config.js?v=3.39"></script>
+    <script src="../cores/config.js?v=3.40"></script>
     <script>
         let _initData = null;
         let _lastResult = null;
@@ -1184,12 +1184,59 @@
             }
         }
 
+        let _sharelokResolveTimer = null;
+        let _sharelokResolveSeq = 0;
+
+        function extractMapsUrlFromText(text) {
+            const m = String(text || '').match(/https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co|maps\.google\.[a-z.]+|(?:www\.)?google\.[a-z.]+\/maps)[^\s"'<>]*/i);
+            return m ? m[0].replace(/[),.;]+$/, '') : '';
+        }
+
+        async function resolveShortMapsUrl(rawText) {
+            const url = extractMapsUrlFromText(rawText);
+            if (!url || typeof SUPABASE_URL === 'undefined') return null;
+            try {
+                const res = await fetch(`${SUPABASE_URL}/functions/v1/super-handler`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(typeof SUPABASE_ANON_KEY !== 'undefined' ? { 'apikey': SUPABASE_ANON_KEY } : {})
+                    },
+                    body: JSON.stringify({ url })
+                });
+                const data = await res.json().catch(() => null);
+                if (data && data.ok && !isNaN(Number(data.lat)) && !isNaN(Number(data.lng))) {
+                    return { lat: Number(data.lat), lng: Number(data.lng), resolvedUrl: data.resolvedUrl || url };
+                }
+            } catch (e) {
+                console.warn('Resolve Maps URL error:', e);
+            }
+            return null;
+        }
+
         function onSharelokManualInput(val) {
+            clearTimeout(_sharelokResolveTimer);
             const coord = parseCoordsFromText(val);
             if (coord) {
                 setSelectedPin(coord.lat, coord.lng, false, 'Koordinat terbaca');
                 if (_cekMap) _cekMap.setView([coord.lat, coord.lng], Math.max(_cekMap.getZoom() || 15, 16));
+                return;
             }
+            const mapsUrl = extractMapsUrlFromText(val);
+            if (!mapsUrl) return;
+
+            const seq = ++_sharelokResolveSeq;
+            setGpsStrip('warn', '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Membaca koordinat dari link Google Maps...');
+            _sharelokResolveTimer = setTimeout(async () => {
+                const resolved = await resolveShortMapsUrl(mapsUrl);
+                if (seq !== _sharelokResolveSeq) return;
+                if (resolved) {
+                    setSelectedPin(resolved.lat, resolved.lng, false, 'Link Sharelok terbaca');
+                    if (_cekMap) _cekMap.setView([resolved.lat, resolved.lng], 17);
+                } else {
+                    setGpsStrip('err', '<i class="fa-solid fa-triangle-exclamation mr-1"></i>Link Maps belum terbaca otomatis. Sentuh peta langsung atau tekan <b>GPS Saya</b>.');
+                }
+            }, 350);
         }
 
         async function cariLokasiPeta() {
@@ -1203,6 +1250,29 @@
                 setSelectedPin(directCoord.lat, directCoord.lng, true, 'Koordinat ditemukan');
                 if (_cekMap) _cekMap.setView([directCoord.lat, directCoord.lng], 17);
                 if (stEl) stEl.classList.add('hidden');
+                return;
+            }
+
+            const shortMapsUrl = extractMapsUrlFromText(qRaw);
+            if (shortMapsUrl) {
+                if (btn) btn.disabled = true;
+                if (stEl) {
+                    stEl.className = 'text-[11px] font-semibold text-amber-600';
+                    stEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Membaca link Google Maps...';
+                }
+                const resolved = await resolveShortMapsUrl(shortMapsUrl);
+                if (btn) btn.disabled = false;
+                if (resolved) {
+                    setSelectedPin(resolved.lat, resolved.lng, true, 'Link Sharelok ditemukan');
+                    if (_cekMap) _cekMap.setView([resolved.lat, resolved.lng], 17);
+                    if (stEl) {
+                        stEl.className = 'text-[11px] font-semibold text-emerald-700';
+                        stEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>Titik sharelok berhasil dibaca (${resolved.lat.toFixed(5)}, ${resolved.lng.toFixed(5)}).`;
+                    }
+                } else if (stEl) {
+                    stEl.className = 'text-[11px] font-semibold text-rose-600';
+                    stEl.textContent = 'Koordinat dari link tersebut tidak terbaca. Coba sentuh peta langsung atau tekan GPS Saya.';
+                }
                 return;
             }
 
@@ -1327,7 +1397,28 @@
             let lng = parseFloat(document.getElementById('fLng')?.value || '');
             if (isNaN(lat) || isNaN(lng)) {
                 const parsed = parseCoordsFromText(sharelokRaw);
-                if (parsed) { lat = parsed.lat; lng = parsed.lng; }
+                if (parsed) {
+                    lat = parsed.lat;
+                    lng = parsed.lng;
+                } else if (extractMapsUrlFromText(sharelokRaw)) {
+                    const btnPre = document.getElementById('btnSubmitCek');
+                    const origPre = btnPre ? btnPre.innerHTML : '';
+                    if (btnPre) {
+                        btnPre.disabled = true;
+                        btnPre.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Membaca Link Google Maps...</span>';
+                    }
+                    const resolved = await resolveShortMapsUrl(sharelokRaw);
+                    if (btnPre) {
+                        btnPre.disabled = false;
+                        btnPre.innerHTML = origPre;
+                    }
+                    if (resolved) {
+                        lat = resolved.lat;
+                        lng = resolved.lng;
+                        setSelectedPin(lat, lng, false, 'Link Sharelok terbaca');
+                        if (_cekMap) _cekMap.setView([lat, lng], 17);
+                    }
+                }
             }
 
             if (nama.length < 2) { showCekError('Masukkan nama lengkap Anda (minimal 2 huruf).'); return; }

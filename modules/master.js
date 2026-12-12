@@ -752,7 +752,10 @@ function renderMaster() {
                     <option value="admin_utama">Admin Utama</option>
                     <option value="superadmin">Superadmin</option>
                 </select>
-                <input id="mSearchAdmin" oninput="debounceCall('master', renderMasterTable)" placeholder="Cari nama / user / wilayah / WA..." class="${inputCls} w-44">${resetBtnHtml}`;
+                <input id="mSearchAdmin" oninput="debounceCall('master', renderMasterTable)" placeholder="Cari nama / user / wilayah / WA..." class="${inputCls} w-44">
+                <button type="button" onclick="openTelegramGuideModal()" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-500 font-bold text-xs inline-flex items-center gap-1" title="Panduan aktifkan notifikasi Telegram untuk Admin Utama &amp; Mitra">
+                    <i class="fa-brands fa-telegram"></i> Panduan Telegram
+                </button>${resetBtnHtml}`;
         } else if (activeMasterSub === 'packages') {
             filterBar.innerHTML = `
                 <select id="mProvPkg" onchange="renderMasterTable()" class="${selectCls}">
@@ -1589,6 +1592,11 @@ function renderMasterTable() {
                         <td class="p-2.5">
                             <div class="font-semibold">${escapeHtml(a.wilayah || '-')}</div>
                             ${waNum ? `<a href="https://wa.me/${cleanPhone62(waNum)}" target="_blank" class="text-[11px] text-emerald-500 hover:underline font-bold inline-flex items-center gap-1 mt-0.5"><i class="fa-brands fa-whatsapp"></i>${escapeHtml(waNum)}</a>` : '<div class="text-[10px] text-slate-400">-</div>'}
+                            ${String(a.telegram_chat_id || '').trim()
+                                ? `<div class="text-[10px] text-sky-500 font-bold mt-0.5"><i class="fa-brands fa-telegram mr-1"></i>Tele: ${escapeHtml(a.telegram_chat_id)}</div>`
+                                : (a.role === 'admin_utama' || a.role === 'admin'
+                                    ? `<div class="text-[10px] text-slate-400 mt-0.5"><i class="fa-brands fa-telegram mr-1 opacity-50"></i>Tele belum aktif</div>`
+                                    : '')}
                         </td>
                         <td class="p-2.5 space-y-0.5">
                             <div>Sudah (${escapeHtml(curPeriod)}): <b class="text-emerald-500">${formatRupiah(sum.sudahBulanIni)}</b></div>
@@ -1828,6 +1836,39 @@ async function openMasterItemModal(subType = null, editId = null) {
                     <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Nomor WhatsApp</label>
                     <input id="mAdmWa" value="${escapeHtml(item?.nomor_wa || '')}" placeholder="08xxxxxxxxxx" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
                 </div>
+                <div class="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="mAdmTelegram" class="font-bold text-sky-500 text-[10px] uppercase flex items-center gap-1">
+                            <i class="fa-brands fa-telegram text-xs"></i> Telegram Chat ID (Opsional)
+                        </label>
+                        <button type="button" onclick="toggleInlineTelegramGuide()" class="text-[10px] font-bold text-sky-500 hover:underline">
+                            <i class="fa-solid fa-circle-question mr-0.5"></i>Cara Ambil ID
+                        </button>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <input id="mAdmTelegram" inputmode="numeric" value="${escapeHtml(item?.telegram_chat_id || '')}" placeholder="Mis: 123456789" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono">
+                        <button type="button" id="btnTestAdmTele" onclick="testAdminTelegramChatId()" class="px-3 py-2 rounded-xl bg-sky-600 text-white font-bold text-[11px] shrink-0">
+                            <i class="fa-solid fa-paper-plane mr-1"></i>Tes
+                        </button>
+                    </div>
+                    <div id="mAdmTeleTestStatus" class="hidden text-[10px] font-semibold"></div>
+                    <div class="text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                        <b>Admin Utama:</b> otomatis dapat notif saat ada input PSB baru. <b>Admin/Mitra:</b> otomatis dapat notif CRM Lead dari link cek masing-masing &amp; pengingat follow-up 1 jam.
+                    </div>
+                    <div id="mAdmTeleGuideBox" class="hidden p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                        <div class="font-bold text-slate-800 dark:text-white">Cara Aktifkan Notif Telegram Admin:</div>
+                        <ol class="list-decimal pl-4 space-y-1">
+                            <li>Minta admin buka Bot Telegram resmi <span id="inlineBotLinkWrap" class="font-bold text-sky-500">Artha Global Mandiri</span> lalu klik <b>START</b> (wajib 1&times;).</li>
+                            <li>Buka <a href="https://t.me/userinfobot" target="_blank" class="text-sky-500 font-bold hover:underline">@userinfobot</a> di Telegram, klik <b>Start</b>, lalu salin angka pada baris <b>Id:</b>.</li>
+                            <li>Tempel angka tersebut di kolom di atas, klik <b>Tes</b> untuk memastikan masuk, lalu <b>Simpan</b>.</li>
+                        </ol>
+                        <div class="pt-1 flex flex-wrap gap-1.5">
+                            <button type="button" onclick="copyTelegramGuideForWa()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px]">
+                                <i class="fa-brands fa-whatsapp mr-1"></i>Salin Panduan untuk WA Admin
+                            </button>
+                        </div>
+                    </div>
+                </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                     <button onclick="closeModal('masterModal')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">Batal</button>
                     <button onclick="saveMasterItem('admins', '${item?.id || ''}')" class="px-5 py-2 rounded-xl gold-gradient text-slate-950 font-extrabold shadow">Simpan</button>
@@ -1955,9 +1996,14 @@ async function saveMasterItem(type, editId = '') {
                 const role = document.getElementById('mAdmRole')?.value || 'admin';
                 const wilayah = toTitleCaseText((document.getElementById('mAdmWilayah')?.value || '').trim());
                 const nomor_wa = (document.getElementById('mAdmWa')?.value || '').trim();
+                const telegram_chat_id = (document.getElementById('mAdmTelegram')?.value || '').trim().replace(/\s+/g, '');
 
                 if (!nama || !username) { showToast('Nama dan username wajib diisi!', true); return; }
                 if (/\s/.test(username)) { showToast('Username tidak boleh mengandung spasi!', true); return; }
+                if (telegram_chat_id && !/^-?\d{5,20}(,-?\d{5,20})*$/.test(telegram_chat_id)) {
+                    showToast('Format Telegram Chat ID harus berupa angka (contoh: 123456789)!', true);
+                    return;
+                }
                 if (!editId && pin.length < 4) { showToast('PIN login minimal 4 digit/karakter!', true); return; }
                 if (editId && pin && pin.length < 4) { showToast('PIN baru minimal 4 digit/karakter!', true); return; }
 
@@ -1976,7 +2022,7 @@ async function saveMasterItem(type, editId = '') {
                         showToast('Admin Kantor tidak dapat mengubah akun Admin Utama atau Superadmin!', true);
                         return;
                     }
-                    const patch = { nama_lengkap: nama, username, role, wilayah, nomor_wa };
+                    const patch = { nama_lengkap: nama, username, role, wilayah, nomor_wa, telegram_chat_id };
                     if (pin) patch.pin = pin;
                     await dbUpdate('user_admin', editId, patch);
                     await logAudit('MASTER', 'USER_ADMIN', `Edit user ${nama} (${role})`, {
@@ -1992,6 +2038,7 @@ async function saveMasterItem(type, editId = '') {
                         role,
                         wilayah,
                         nomor_wa,
+                        telegram_chat_id,
                         saldo_belum_setor: 0,
                         saldo_sudah_setor: 0
                     });
@@ -2373,4 +2420,232 @@ function restoreBackupJSON(inputEl) {
         }
     };
     reader.readAsText(file);
+}
+
+// ================= PANDUAN & TES NOTIFIKASI TELEGRAM PER-ADMIN =================
+let _cachedTelegramBotInfo = null;
+
+async function fetchTelegramBotInfoCached() {
+    if (_cachedTelegramBotInfo) return _cachedTelegramBotInfo;
+    if (typeof SUPABASE_URL === 'undefined' || !_agmSessionToken) return null;
+    try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/agm-automation`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'apikey': SUPABASE_ANON_KEY,
+                'x-agm-token': _agmSessionToken
+            },
+            body: JSON.stringify({ action: 'get_bot_info' })
+        });
+        const data = await res.json().catch(() => null);
+        if (data && data.ok && data.bot) {
+            _cachedTelegramBotInfo = data.bot;
+            return _cachedTelegramBotInfo;
+        }
+    } catch (e) {
+        console.warn('fetchTelegramBotInfoCached:', e);
+    }
+    return null;
+}
+
+async function toggleInlineTelegramGuide() {
+    const box = document.getElementById('mAdmTeleGuideBox');
+    if (!box) return;
+    box.classList.toggle('hidden');
+    if (!box.classList.contains('hidden')) {
+        const wrap = document.getElementById('inlineBotLinkWrap');
+        const bot = await fetchTelegramBotInfoCached();
+        if (wrap && bot && bot.url) {
+            wrap.innerHTML = `<a href="${escapeHtml(bot.url)}" target="_blank" class="text-sky-500 font-extrabold underline">@${escapeHtml(bot.username)}</a>`;
+        }
+    }
+}
+
+async function openTelegramGuideModal() {
+    const titleEl = document.getElementById('masterModalTitle');
+    const bodyEl = document.getElementById('masterModalBody');
+    if (!titleEl || !bodyEl) return;
+
+    const activeCount = (state.admins || []).filter(a => String(a.telegram_chat_id || '').trim()).length;
+    const totalCount = (state.admins || []).length;
+
+    titleEl.textContent = 'Panduan Aktifkan Notifikasi Telegram';
+    bodyEl.innerHTML = `
+        <div class="space-y-3 text-xs">
+            <div class="p-3 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-between gap-2">
+                <div>
+                    <div class="font-extrabold text-sky-500 text-xs">
+                        <i class="fa-brands fa-telegram mr-1"></i>Notifikasi Real-Time Per-Admin
+                    </div>
+                    <div class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+                        Saat ini <b>${activeCount} dari ${totalCount}</b> akun sudah terhubung Telegram.
+                    </div>
+                </div>
+                <span id="tgGuideBotBadge" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-500">Memuat bot...</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                <div class="font-extrabold text-slate-800 dark:text-white text-[11px] uppercase">Langkah Aktivasi (Cukup 1&times; per Admin, Gratis)</div>
+                <ol class="list-decimal pl-4 space-y-2 text-slate-700 dark:text-slate-200 leading-relaxed">
+                    <li>
+                        <b>Wajib klik START di Bot Telegram resmi:</b>
+                        <div class="mt-1" id="tgGuideBotBtnWrap">
+                            <span class="text-[11px] text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Mengambil link Bot Telegram...</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">Tanpa menekan <b>START</b> 1 kali, Telegram menolak pesan otomatis dari bot.</div>
+                    </li>
+                    <li>
+                        <b>Ambil angka Telegram Chat ID:</b>
+                        <div class="mt-1">
+                            <a href="https://t.me/userinfobot" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px]">
+                                <i class="fa-solid fa-id-badge"></i> Buka @userinfobot di Telegram
+                            </a>
+                        </div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">Klik <b>Start</b> di @userinfobot, lalu salin angka pada baris <b>Id:</b> (contoh: <code class="font-mono">123456789</code>).</div>
+                    </li>
+                    <li>
+                        <b>Simpan ke Profil Admin:</b>
+                        Buka tab <b>Master &rarr; User &amp; Agen</b>, klik tombol <b>Edit</b> (<i class="fa-solid fa-pen text-amber-500"></i>) pada user terkait, tempel angka ke kolom <b>Telegram Chat ID</b>, lalu klik <b>Simpan</b>.
+                    </li>
+                    <li>
+                        <b>Uji Coba Instan:</b>
+                        Klik tombol <b>Tes</b> di samping kolom Telegram Chat ID pada form Edit User untuk memastikan pesan tes langsung masuk.
+                    </li>
+                </ol>
+            </div>
+
+            <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 space-y-1 text-[11px] text-slate-700 dark:text-slate-200">
+                <div class="font-extrabold text-amber-600 dark:text-amber-400"><i class="fa-solid fa-bell mr-1"></i>Pembagian Notifikasi Otomatis:</div>
+                <ul class="list-disc pl-4 space-y-0.5">
+                    <li><b>Owner / Superadmin:</b> Semua aktivitas non-superadmin, semua CRM Lead baru, pengingat follow-up &ge; 1 jam, serta Laporan Harian (20:00 WIB) &amp; Bulanan (Tgl 1, 08:00 WIB).</li>
+                    <li><b>Admin Utama:</b> Otomatis menerima detail lengkap setiap ada <b>input Prospek PSB baru</b>.</li>
+                    <li><b>Admin Wilayah / Mitra:</b> Otomatis menerima notif <b>CRM Lead baru dari link cek cover area miliknya sendiri</b> + pengingat pribadi jika lead/prospek miliknya belum ditindaklanjuti &ge; 1 jam.</li>
+                </ul>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <button type="button" onclick="copyTelegramGuideForWa()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs inline-flex items-center gap-1.5 shadow">
+                    <i class="fa-brands fa-whatsapp text-sm"></i> Salin Panduan untuk WA Admin
+                </button>
+                <button type="button" onclick="closeModal('masterModal')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold">Tutup</button>
+            </div>
+        </div>
+    `;
+    openModal('masterModal');
+
+    const bot = await fetchTelegramBotInfoCached();
+    const badge = document.getElementById('tgGuideBotBadge');
+    const btnWrap = document.getElementById('tgGuideBotBtnWrap');
+    if (bot && bot.url) {
+        if (badge) badge.textContent = `@${bot.username}`;
+        if (btnWrap) {
+            btnWrap.innerHTML = `<a href="${escapeHtml(bot.url)}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 text-white font-bold text-[11px]"><i class="fa-brands fa-telegram"></i> Buka @${escapeHtml(bot.username)} &amp; Klik START</a>`;
+        }
+    } else {
+        if (badge) badge.textContent = 'Bot Telegram AGM';
+        if (btnWrap) {
+            btnWrap.innerHTML = `<span class="text-[11px] font-semibold text-amber-500">Buka Bot Telegram resmi Artha Global Mandiri lalu tekan START.</span>`;
+        }
+    }
+}
+
+async function copyTelegramGuideForWa() {
+    const bot = await fetchTelegramBotInfoCached();
+    const botLine = bot && bot.url
+        ? `1. Buka Bot Telegram resmi kami: ${bot.url} lalu klik tombol *START* (wajib 1x agar bot bisa mengirim notif).`
+        : `1. Buka Bot Telegram resmi Artha Global Mandiri lalu klik tombol *START* (wajib 1x agar bot bisa mengirim notif).`;
+
+    const text = [
+        `📢 *PANDUAN AKTIVASI NOTIFIKASI TELEGRAM — ARTHA GLOBAL MANDIRI*`,
+        ``,
+        `Agar notifikasi Lead Cek Cover Area / PSB langsung masuk real-time ke Telegram Anda, ikuti 3 langkah ini (gratis, cukup 1x):`,
+        ``,
+        botLine,
+        `2. Cek angka Chat ID Anda di: https://t.me/userinfobot → klik *Start* → salin angka di baris *Id:* (contoh: 123456789).`,
+        `3. Balas chat ini dengan mengirimkan angka *Id* tersebut agar langsung diaktifkan oleh Superadmin.`,
+        ``,
+        `Terima kasih 🙏`
+    ].join('\n');
+
+    try {
+        await navigator.clipboard.writeText(text);
+        showToast('Panduan aktivasi Telegram disalin! Tinggal paste ke WA Admin.');
+    } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Panduan aktivasi Telegram disalin! Tinggal paste ke WA Admin.');
+    }
+}
+
+async function testAdminTelegramChatId() {
+    const chatId = (document.getElementById('mAdmTelegram')?.value || '').trim().split(',')[0].trim();
+    const nama = (document.getElementById('mAdmNama')?.value || '').trim() || 'Admin / Mitra';
+    const role = document.getElementById('mAdmRole')?.value || 'admin';
+    const stEl = document.getElementById('mAdmTeleTestStatus');
+    const btn = document.getElementById('btnTestAdmTele');
+
+    if (!chatId) {
+        showToast('Isi dulu Telegram Chat ID sebelum melakukan tes kirim.', true);
+        return;
+    }
+    if (!/^-?\d{5,20}$/.test(chatId)) {
+        showToast('Format Telegram Chat ID harus berupa angka (contoh: 123456789).', true);
+        return;
+    }
+    if (!_agmSessionToken) {
+        showToast('Sesi login tidak ditemukan, silakan muat ulang halaman.', true);
+        return;
+    }
+
+    if (btn) btn.disabled = true;
+    if (stEl) {
+        stEl.className = 'text-[10px] font-semibold text-amber-500';
+        stEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Mengirim pesan tes ke Telegram...';
+    }
+
+    try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/agm-automation`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'apikey': SUPABASE_ANON_KEY,
+                'x-agm-token': _agmSessionToken
+            },
+            body: JSON.stringify({
+                action: 'test_telegram',
+                chat_id: chatId,
+                target_name: nama,
+                target_role: role
+            })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data && data.ok) {
+            if (stEl) {
+                stEl.className = 'text-[10px] font-bold text-emerald-500';
+                stEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>${escapeHtml(data.message || 'Pesan tes terkirim!')}`;
+            }
+            showToast('Pesan tes Telegram berhasil dikirim!');
+        } else {
+            const msg = data?.message || 'Gagal mengirim pesan tes Telegram.';
+            if (stEl) {
+                stEl.className = 'text-[10px] font-bold text-rose-500';
+                stEl.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1"></i>${escapeHtml(msg)}`;
+            }
+            showToast(msg, true);
+        }
+    } catch (err) {
+        const msg = 'Koneksi bermasalah saat tes Telegram.';
+        if (stEl) {
+            stEl.className = 'text-[10px] font-bold text-rose-500';
+            stEl.textContent = msg;
+        }
+        showToast(msg, true);
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
